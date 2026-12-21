@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Skull King</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;900&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+    <style>/* Tokens: ver DESIGN.md */
+:root {
+    --canvas: #0c1a24;
+    --panel: #132a38;
+    --raised: #1d3b4c;
+    --line: #35576a;
+    --ink: #f5ecd9;
+    --muted: #b3c5cb;
+    --brass: #e0ae45;
+    --brass-ink: #261803;
+    --felt: #0f4d48;
+    --felt-line: #2b736c;
+    --felt-muted: #b9d8d0;
+    --wood: #4b2d18;
+    --good: #8bd39a;
+    --bad: #ff9c86;
+    --display: 'Cinzel', Georgia, serif;
+    --text: 'Alegreya Sans', 'Trebuchet MS', sans-serif;
+    color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--canvas); }
+body { color: var(--ink); font: 400 17px/1.5 var(--text); -webkit-text-size-adjust: 100%; font-variant-numeric: lining-nums; scrollbar-color: var(--line) transparent; }
+#root { height: 100%; }
+::selection { background: var(--brass); color: var(--brass-ink); }
+h1, h2, h3, p, ul, ol, dl { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1.02rem; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ── Controles ─────────────────────────────────────────── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); font-weight: 700; transition: background .15s, transform .15s; }
+.btn:hover:not(:disabled) { background: #28506470; background: #285064; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; }
+.btn.primary { background: var(--brass); border-color: var(--brass); color: var(--brass-ink); }
+.btn.primary:hover:not(:disabled) { background: #f0c263; }
+.btn.quiet { background: transparent; border-color: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.btn.quiet:hover { color: var(--ink); background: transparent; }
+.icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; }
+.icon-btn:hover:not(:disabled) { background: var(--raised); }
+.icon-btn:disabled { opacity: .4; }
+.field { display: grid; gap: 6px; }
+.label { font-weight: 700; color: var(--muted); }
+input { width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); }
+input.code { font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+input::placeholder { color: #7f98a2; }
+.choice { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--canvas); }
+.choice button { flex: 1; min-height: 40px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); line-height: 1.2; }
+.choice button:hover { color: var(--ink); }
+.choice button[aria-pressed=true] { background: var(--raised); color: var(--ink); font-weight: 700; box-shadow: inset 0 0 0 1px var(--brass); }
+.stepper { display: flex; align-items: center; justify-content: space-between; padding: 2px; border-radius: 10px; background: var(--canvas); }
+.stepper output { font-weight: 700; font-size: 1.25rem; font-variant-numeric: lining-nums tabular-nums; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > .btn { flex: 1; }
+.row.wrap { flex-wrap: wrap; }
+.row.end { margin-top: 20px; }
+.note { color: var(--muted); font-size: 1rem; }
+.panel { display: grid; align-content: start; gap: 18px; padding: 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+
+/* ── Cartas ────────────────────────────────────────────── */
+.card { --w: 100px; --bg: #333; --a: #fff; --c: #bbb; --d: #ffd36a; position: relative; display: block; flex: none; width: var(--w); height: calc(var(--w) * 1.45); padding: 0; border: calc(var(--w) * .022) solid var(--a); border-radius: calc(var(--w) * .09); background: var(--bg); color: #fff; box-shadow: 0 calc(var(--w) * .03) calc(var(--w) * .09) #0009; user-select: none; text-align: center; }
+.card::before { content: ''; position: absolute; inset: calc(var(--w) * .035); border: 1px solid var(--a); border-radius: calc(var(--w) * .06); opacity: .35; pointer-events: none; }
+.card svg { display: block; width: 100%; height: 100%; }
+.card .a { fill: var(--a); } .card .b { fill: var(--bg); } .card .c { fill: var(--c); } .card .d { fill: var(--d); }
+.card .la { stroke: var(--a); stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.card .lb { stroke: var(--bg); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.card .bone { stroke: var(--c); stroke-width: 5; stroke-linecap: round; }
+.card .tent { stroke: var(--c); stroke-width: 5.5; stroke-linecap: round; fill: none; }
+.card-corner { position: absolute; z-index: 1; top: calc(var(--w) * .07); left: calc(var(--w) * .07); width: calc(var(--w) * .24); display: grid; justify-items: center; }
+.card-corner b { font: 900 calc(var(--w) * .26)/.9 var(--text); font-variant-numeric: lining-nums; letter-spacing: -.03em; }
+.card-corner svg { width: calc(var(--w) * .19); height: calc(var(--w) * .19); }
+.card-art { position: absolute; left: 21%; right: 13%; top: 25%; }
+.card-name { position: absolute; left: 6%; right: 6%; bottom: calc(var(--w) * .075); font-weight: 700; font-size: max(10px, calc(var(--w) * .115)); line-height: 1.05; }
+.card-bonus { position: absolute; top: calc(var(--w) * .08); right: calc(var(--w) * .08); padding: 0 calc(var(--w) * .05); border-radius: calc(var(--w) * .05); background: var(--d); color: #241704; font-weight: 700; font-size: max(10px, calc(var(--w) * .13)); line-height: 1.35; }
+.card-as { position: absolute; left: 0; right: 0; top: 42%; background: #1b0f06ee; color: var(--d); font-weight: 700; font-size: max(11px, calc(var(--w) * .15)); }
+.card-parrot { --bg: #14603a; --a: #a6ecb8; --c: #4fb673; }
+.card-map { --bg: #35409b; --a: #ccd6ff; --c: #8f9df0; }
+.card-chest { --bg: #94560f; --a: #ffdf98; --c: #e0a03f; }
+.card-trump { --bg: #17181c; --a: #f3e6c4; --c: #a98c4c; }
+.card-escape { --bg: #1c648c; --a: #e4f4fc; --c: #8fcae8; }
+.card-pirate { --bg: #86242a; --a: #ffd9c9; --c: #d9705f; }
+.card-tigress { --bg: #a34412; --a: #ffc98f; --c: #ff9c4a; }
+.card-skullking { --bg: #2b1408; --a: #ffe9b8; --c: #c99a3d; --d: #ffc83d; border-color: #ffc83d; }
+.card-mermaid { --bg: #0d6170; --a: #9cebe6; --c: #45bdc0; }
+.card-kraken { --bg: #3c1f4f; --a: #e2b6ee; --c: #a868c0; }
+.card-whale { --bg: #1b3a66; --a: #a9cdf7; --c: #e6f1fd; }
+.card-coins { --bg: #6b4a08; --a: #ffd95e; --c: #d79a1d; }
+
+/* ── Portada ───────────────────────────────────────────── */
+.home { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(340px, 440px); gap: clamp(32px, 6vw, 96px); align-items: center; max-width: 1240px; margin: 0 auto; padding: 32px; }
+.home h1 { font-size: clamp(2.8rem, 6.2vw, 5.2rem); font-weight: 900; line-height: 1; letter-spacing: -.02em; color: var(--brass); }
+.cover p { max-width: 46ch; margin-top: 16px; font-size: 1.2rem; }
+.fan { display: flex; justify-content: center; max-width: 620px; margin-top: 56px; padding: 0 40px 28px 64px; }
+.fan .card { --w: clamp(84px, 11vw, 144px); margin: 0 calc(var(--w) * -.17); transform-origin: 50% 130%; }
+.fan .card:nth-child(1) { rotate: -18deg; } .fan .card:nth-child(2) { rotate: -9deg; }
+.fan .card:nth-child(4) { rotate: 9deg; } .fan .card:nth-child(5) { rotate: 18deg; }
+.setup .resume { border-color: var(--brass); }
+
+/* ── Sala ──────────────────────────────────────────────── */
+.lobby { min-height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-content: center; max-width: 1040px; margin: 0 auto; padding: 24px; }
+.lobby h1 { font-size: 2.2rem; color: var(--brass); }
+.lobby .panel > .btn { width: 100%; }
+.crew li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.crew li:last-child { border: 0; }
+.crew span { font-weight: 700; } .crew small { margin-left: auto; color: var(--muted); font-size: .95rem; }
+.wait { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 16px; font-size: 1.2rem; }
+
+/* ── Mesa ──────────────────────────────────────────────── */
+.game { height: 100%; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 300px; }
+.bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.round { font-family: var(--display); white-space: nowrap; } .round b { color: var(--brass); font: 900 1.3rem/1 var(--text); }
+.room { margin-left: 12px; min-height: 40px; border: 0; background: none; color: var(--muted); white-space: nowrap; text-decoration: underline; text-underline-offset: 4px; }
+.grow { flex: 1; }
+.only-narrow { display: none; }
+.pop { position: relative; }
+.menu { position: absolute; z-index: 20; right: 0; top: 48px; display: grid; width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 24px #0008; }
+.menu button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: none; text-align: left; }
+.menu button:hover { background: var(--raised); }
+.board { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 10px 14px 0; }
+.side { overflow-y: auto; padding: 18px; border-left: 1px solid var(--line); background: var(--panel); }
+.side h2:not(:first-child), .side-content h2:not(:first-child) { margin-top: 24px; }
+
+.rivals { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 190px)); justify-content: center; gap: 8px; }
+.rivals li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); line-height: 1.35; }
+.rivals li.active { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rivals .who { grid-column: 1 / -1; }
+.tally { color: var(--muted); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.tally b { color: var(--ink); font-size: 1.15em; } .tally b.ok { color: var(--good); } .tally b.over { color: var(--bad); }
+.pts { font-variant-numeric: lining-nums tabular-nums; color: var(--brass); font-weight: 700; white-space: nowrap; }
+.away { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); }
+.bubble { position: absolute; z-index: 15; top: calc(100% + 8px); left: 50%; translate: -50%; padding: 6px 14px; border-radius: 10px; background: var(--ink); color: #1b1408; font-weight: 700; white-space: nowrap; animation: rise .25s ease-out; }
+.my-bar .bubble { top: auto; bottom: calc(100% + 8px); }
+
+.felt { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; padding: 12px; border: 8px solid var(--wood); border-radius: 26px; background: var(--felt); box-shadow: inset 0 3px 14px #0007; }
+.felt > .ask, .felt > .trick { grid-row: 3; align-self: center; max-height: 100%; }
+.felt > .ask { overflow-y: auto; padding: 4px; }
+.status { grid-row: 1; font-family: var(--display); font-weight: 700; font-size: clamp(1rem, 2.1vh + .3rem, 1.4rem); line-height: 1.25; text-align: center; }
+.status.mine { color: #ffd779; }
+.low { grid-row: 2; display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.clock { position: absolute; top: 0; left: 24px; right: 24px; height: 4px; overflow: hidden; }
+.clock::after { content: ''; display: block; height: 100%; background: var(--brass); transform-origin: left; animation: drain var(--s) linear forwards; }
+.trick { --w: min(108px, 12.5vh, 9vw); display: grid; grid-template-columns: repeat(var(--cols, 4), auto); justify-content: center; gap: 10px clamp(8px, 1.6vw, 22px); }
+.trick.n2 { --cols: 2; } .trick.n3 { --cols: 3; } .trick.n4 { --cols: 4; } .trick.n5 { --cols: 5; } .trick.n6 { --cols: 6; }
+.trick.n7, .trick.n8 { --cols: 4; --w: min(96px, 10.5vh, 9vw); }
+.trick .card { --w: inherit; }
+.trick li { display: grid; justify-items: center; gap: 6px; width: calc(var(--w) * 1.12); }
+.trick li > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; line-height: 1.2; color: var(--felt-muted); }
+.slot { width: var(--w); height: calc(var(--w) * 1.45); border: 2px dashed var(--felt-line); border-radius: calc(var(--w) * .09); }
+.next .slot { border-color: var(--brass); } .trick .next > span { color: #ffd779; font-weight: 700; }
+.leading .card { outline: 3px solid #fff; outline-offset: 2px; }
+.winner .card { outline: 4px solid var(--brass); outline-offset: 3px; translate: 0 -6px; }
+.trick .winner > span, .trick .leading > span { color: #fff; font-weight: 700; }
+.lost .card { filter: brightness(.6); } .sunk .card { filter: grayscale(.8) brightness(.6); }
+.trick .card { transition: translate .25s, filter .25s; }
+.dealt { animation: deal .28s cubic-bezier(.16, 1, .3, 1); }
+
+.ask { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.ask .big { font: 700 1.6rem/1.2 var(--display); }
+.bids { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 460px; }
+.bid { width: 64px; height: 64px; border: 1px solid var(--felt-line); border-radius: 10px; background: #0a3834; font: 900 1.7rem/1 var(--text); font-variant-numeric: lining-nums; transition: background .15s, translate .15s; }
+.bid:hover:not(:disabled) { background: #185f58; translate: 0 -2px; }
+.bid.advised { outline: 3px solid var(--brass); outline-offset: 2px; }
+.power { grid-template-columns: auto minmax(0, 420px); align-items: center; gap: 20px; text-align: left; justify-items: start; }
+.power .card { --w: min(110px, 14vh); } .power .row { margin-top: 12px; }
+.power .btn { flex: 0 1 auto; background: #0a3834; border-color: var(--felt-line); } .power .btn:hover:not(:disabled) { background: #185f58; }
+.event { position: absolute; z-index: 10; top: 50%; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 16px; width: max-content; max-width: 92%; padding: 14px 22px; border-radius: 12px; background: #091821; border: 2px solid var(--brass); box-shadow: 0 14px 34px #000a; font: 700 1.15rem/1.3 var(--display); animation: rise .3s ease-out; pointer-events: none; }
+.event svg { width: 56px; height: 56px; flex: none; }
+.event .a { fill: #e2b6ee; } .event .c { fill: #a868c0; } .event .b { fill: #091821; } .event .d { fill: #ffd36a; }
+.event .tent { stroke: #a868c0; stroke-width: 5.5; stroke-linecap: round; fill: none; }
+.event.whale .a { fill: #a9cdf7; } .event.whale .c { fill: #e6f1fd; } .event .la { stroke: #a9cdf7; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+
+.hand-area { min-width: 0; }
+.my-bar { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 6px; min-height: 30px; }
+.my-bar .pts { margin-left: auto; }
+.lobby h1 b { font: 900 1.1em/1 var(--text); letter-spacing: .08em; }
+.back { width: 100%; margin-top: 8px; }
+.tag { padding: 1px 10px; border-radius: 6px; background: var(--raised); font-size: .95rem; white-space: nowrap; }
+.hand { --w: min(112px, 15.5vh); display: flex; justify-content: center; padding: 20px 6px 12px; min-height: calc(var(--w) * 1.45 + 32px); }
+.hand .card { --w: inherit; }
+.hold { flex: 0 1 calc(var(--w) + 8px); min-width: 0; transition: translate .18s cubic-bezier(.16, 1, .3, 1); }
+.hold:last-child { flex: none; }
+.hold.playable .card { cursor: pointer; border-color: #ffd779; }
+.hold.blocked .card { filter: brightness(.45) saturate(.6); }
+.hold.advised { translate: 0 -14px; } .hold.advised .card { outline: 3px solid var(--brass); outline-offset: 2px; }
+.hold.picked { translate: 0 -18px; z-index: 3; }
+@media (hover: hover) { .hold.playable:hover { translate: 0 -16px; z-index: 3; } .hold:not(.playable):hover { translate: 0 -5px; } }
+.hold:focus-within { z-index: 4; }
+
+/* ── Marcador ──────────────────────────────────────────── */
+.ranking { margin-top: 8px; counter-reset: pos; }
+.ranking li, .last-trick li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ranking li::before { counter-increment: pos; content: counter(pos); width: 1.2em; color: var(--muted); }
+.ranking span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking b, table { font-variant-numeric: lining-nums tabular-nums; }
+.ranking .me { background: var(--raised); font-weight: 700; }
+.last-trick { margin-top: 8px; font-size: 1rem; } .last-trick span:last-child { text-align: right; color: var(--muted); } .last-trick .won span { color: var(--brass); font-weight: 700; }
+.table-scroll { overflow-x: auto; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; } th:first-child { text-align: left; }
+thead th { color: var(--muted); font-weight: 500; } tbody th { font-weight: 500; }
+.log { font-size: .95rem; } .log th, .log td { padding: 4px 5px; }
+.results .me { background: var(--raised); } .results .me th { font-weight: 700; }
+.neg { color: var(--bad); } .pos { color: var(--good); }
+
+/* ── Diálogos y avisos ─────────────────────────────────── */
+.dialog { width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 60px #000b; overflow: auto; }
+.dialog.wide { width: min(700px, calc(100vw - 24px)); }
+.dialog::backdrop { background: #050c11cc; }
+.dialog-body { padding: 24px; } .dialog-body > .row { margin-top: 20px; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; } .dialog-head h2 { font-size: 1.6rem; color: var(--brass); }
+.dialog .choice + *, .dialog .field > .label { margin: 0; } .dialog .field > .label { display: none; }
+.rules { margin-top: 18px; min-height: min(440px, 50vh); }
+.rules ol { display: grid; gap: 12px; list-style: decimal; padding-left: 1.3em; margin-bottom: 16px; }
+.rules h3 { margin: 20px 0 4px; }
+.rule-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; margin-top: 12px; }
+.rule-cards li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; } .rule-cards .card { --w: 62px; } .rule-cards h3 { margin: 0; } .rule-cards .card-name { display: none; } .rule-cards .card-art { top: 30%; } .rule-cards p { line-height: 1.4; }
+.rule-table td { font-weight: 700; color: var(--brass); white-space: nowrap; } .rule-table th { text-align: left; }
+.toast { position: fixed; inset: auto auto 24px 50%; translate: -50%; margin: 0; max-width: calc(100vw - 32px); padding: 12px 20px; border: 1px solid var(--bad); border-radius: 10px; background: #3a1712; color: #ffe8e2; font-weight: 500; box-shadow: 0 10px 26px #0009; }
+.toast.good { border-color: var(--good); background: #12351f; color: #e3f8e8; }
+.game ~ .toast { inset: 64px auto auto 50%; }
+.rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.rain i { position: absolute; top: -20px; width: 14px; height: 14px; border-radius: 50%; background: var(--brass); box-shadow: inset 0 0 0 2px #a87819; animation: fall 1.8s ease-in 2 both; }
+
+@keyframes deal { from { transform: translateY(40px) rotate(-5deg); } }
+@keyframes rise { from { transform: translateY(10px); } }
+@keyframes drain { to { transform: scaleX(0); } }
+@keyframes fall { to { transform: translateY(100vh) rotateX(720deg); } }
+
+/* ── Tamaños ───────────────────────────────────────────── */
+@media (max-width: 1099px) {
+    .game { grid-template-columns: minmax(0, 1fr); } .side { display: none; } .only-narrow { display: inline-flex; }
+}
+@media (max-width: 860px) {
+    .home { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px; max-width: 520px; }
+    .cover { text-align: center; } .cover p { margin-inline: auto; font-size: 1.08rem; }
+    .fan { margin: 24px auto 0; padding: 0 0 14px; } .fan .card { --w: min(84px, 20vw); }
+    .panel { padding: 20px; }
+    .lobby { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 14px; }
+}
+@media (max-width: 640px) {
+    .bar { padding: 2px 4px 2px 12px; gap: 0; } .room { margin-left: 8px; font-size: .95rem; } .icon-btn.text span { display: none; } .icon-btn { padding: 0 8px; min-width: 42px; }
+    .round { font-size: .95rem; }
+    .board { padding: 8px 8px 0; gap: 8px; }
+    .rivals { grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr)); gap: 5px; } .rivals li { padding: 4px 7px; font-size: .95rem; } .rivals .tally { font-size: .9rem; }
+    .felt { border-width: 5px; border-radius: 18px; padding: 10px 6px; }
+    .trick { --w: min(74px, 11vh, 19vw); gap: 10px; } .trick.n5, .trick.n6 { --cols: 3; } .trick.n7, .trick.n8 { --w: min(64px, 9.5vh, 17vw); }
+    .trick li > span { font-size: .88rem; }
+    .hand { --w: min(88px, 14vh); padding-inline: 2px; }
+    .power { grid-template-columns: minmax(0, 1fr); } .power .card { display: none; } .power .btn { flex: 1 1 40%; padding-inline: 10px; }
+    .bid { width: 54px; height: 54px; font-size: 1.35rem; } .bids { gap: 8px; }
+    .opt { display: none; } .rule-cards { grid-template-columns: minmax(0, 1fr); }
+    .dialog-body { padding: 18px; } .row.wrap, .lobby .row { flex-wrap: wrap; }
+}
+@media (max-height: 640px) { .board { gap: 6px; } .felt { padding: 6px; } .hand { padding-top: 16px; padding-bottom: 6px; } .trick { row-gap: 6px; } }
+/* Móvil apaisado: rivales a la izquierda y la baza en una sola fila */
+@media (max-height: 500px) and (min-width: 560px) {
+    .bar { min-height: 44px; padding-block: 0; }
+    .board { grid-template: minmax(0, 1fr) auto / 200px minmax(0, 1fr); gap: 4px 8px; padding: 6px 8px 0; }
+    .hand-area { grid-column: 1 / -1; }
+    .rivals { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 4px; overflow-y: auto; }
+    .rivals li { padding: 1px 8px; font-size: .82rem; line-height: 1.2; } .rivals .away { display: none; }
+    .felt { border-width: 4px; border-radius: 14px; padding: 4px; }
+    .status { font-size: 1rem; }
+    .trick, .trick.n7, .trick.n8 { --cols: 8; --w: min(9vw - 18px, 23vh); gap: 6px; }
+    .trick li { gap: 2px; } .trick li > span { font-size: .8rem; }
+    .hand { --w: min(74px, 18vh); padding: 12px 4px 4px; min-height: 0; } .my-bar { min-height: 24px; }
+    .bid { width: 46px; height: 46px; } .bids { gap: 6px; } .ask { gap: 6px; } .power .card { display: none; } .power { grid-template-columns: minmax(0, 1fr); }
+    .event { padding: 8px 14px; font-size: 1rem; } .event svg { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } .clock::after { animation-duration: var(--s) !important; } .rain { display: none; } }
+</style>
+</head>
+<body>
+    <div id="root"><p id="boot" style="padding:2rem">Cargando el juego…</p></div>
+    <script>
+        window.SK_CONFIG = {"firebase": null, "room": ""};
+        // Si el código no llega a arrancar, se explica en vez de dejar la pantalla vacía.
+        setTimeout(function () {
+            var boot = document.getElementById('boot');
+            if (boot) boot.textContent = 'El juego no ha podido cargarse. Comprueba tu conexión a internet y recarga la página.';
+        }, 12000);
+    </script>
+    <script type="module">import { html, render, useEffect, useRef, useState } from 'https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/standalone.module.js';
+// =====================================================================
+// MOTOR DE REGLAS
+// Funciones puras: reciben un estado y una acción y devuelven otro estado.
+// No toca ni la pantalla ni Firebase, así que se puede probar por separado
+// (tests/index.html) y sirve igual para jugar en solitario que online.
+// =====================================================================
+
+const STATE_VERSION = 2;
+const MAX_PLAYERS = 8;
+
+const SUITS = {
+    PARROT: { label: 'Loro' },
+    MAP:    { label: 'Mapa' },
+    CHEST:  { label: 'Cofre' },
+    TRUMP:  { label: 'Jolly Roger' },
+};
+
+const PIRATES = {
+    PEDRO:  { name: 'Capitán Pedro',       desc: 'Cambia tu apuesta: -1, igual o +1.' },
+    ELIAS:  { name: 'Contramaestre Elías', desc: 'Apuesta extra de 0, 10 o 20 puntos. Se suma si aciertas tu apuesta y se resta si fallas.' },
+    JAVI:   { name: 'Vigía Javi',          desc: 'La siguiente baza la gana el número más bajo.' },
+    SERGIO: { name: 'Timonel Sergio',      desc: 'Elige quién empieza la siguiente baza.' },
+    TORRI:  { name: 'Corsario Torri',      desc: 'Cambia tu mano por la de otro jugador, si quieres.' },
+};
+
+const EMOTES = ['¡Arrr!', 'Buena jugada', '¡Al abordaje!', 'Te vi venir', 'Por los pelos', 'Date prisa'];
+
+const DEFAULT_OPTIONS = { rounds: 10, mermaidRule: 'casa', turnSeconds: 60 };
+
+// Error de juego: su mensaje se puede enseñar al jugador tal cual.
+// `silent` marca los avisos que llegan tarde (otro cliente ya hizo lo mismo).
+class GameError extends Error {
+    constructor(message, silent = false) { super(message); this.silent = silent; }
+}
+
+const clone = value => JSON.parse(JSON.stringify(value));
+
+// ── Baraja ───────────────────────────────────────────────────────────
+const buildDeck = () => {
+    const deck = [];
+    const add = card => deck.push({ id: `c${deck.length}`, ...card });
+    for (const suit of Object.keys(SUITS))
+        for (let value = 1; value <= 14; value++)
+            add({ type: 'suit', suit, value, bonus: value === 14 ? (suit === 'TRUMP' ? 20 : 10) : 0 });
+    for (let i = 0; i < 5; i++) add({ type: 'escape' });
+    for (const pirateId of Object.keys(PIRATES)) add({ type: 'pirate', pirateId });
+    add({ type: 'tigress' });
+    add({ type: 'skullking' });
+    add({ type: 'mermaid' });
+    add({ type: 'mermaid' });
+    add({ type: 'kraken' });
+    add({ type: 'whale' });
+    add({ type: 'coins' });
+    return deck;
+};
+
+const DECK_SIZE = buildDeck().length;
+
+const shuffle = (list, rng = Math.random) => {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+};
+
+// Con 8 jugadores la ronda 10 pediría 80 cartas y solo hay 73:
+// se reparten todas las que permita la baraja.
+const cardsForRound = (round, playerCount) => Math.min(round, Math.floor(DECK_SIZE / playerCount));
+
+const SUIT_ORDER = { PARROT: 0, MAP: 1, CHEST: 2, TRUMP: 3 };
+const TYPE_ORDER = { suit: 0, escape: 10, coins: 11, whale: 12, kraken: 13, mermaid: 14, tigress: 15, pirate: 16, skullking: 17 };
+const sortKey = c => (c.type === 'suit' ? SUIT_ORDER[c.suit] * 100 + c.value : TYPE_ORDER[c.type] * 100);
+const sortHand = hand => [...hand].sort((a, b) => sortKey(a) - sortKey(b));
+
+const cardName = card => {
+    switch (card.type) {
+        case 'suit':      return `${card.value} de ${SUITS[card.suit].label}`;
+        case 'pirate':    return PIRATES[card.pirateId].name;
+        case 'escape':    return 'Huida';
+        case 'tigress':   return card.playedAs ? `Tigresa (${card.playedAs === 'pirate' ? 'pirata' : 'huida'})` : 'Tigresa';
+        case 'skullking': return 'Skull King';
+        case 'mermaid':   return 'Sirena';
+        case 'kraken':    return 'Kraken';
+        case 'whale':     return 'Ballena';
+        case 'coins':     return 'Alianza';
+        default:          return 'Carta';
+    }
+};
+
+// ── Quién gana la baza ───────────────────────────────────────────────
+const isPirate = c => c.type === 'pirate' || (c.type === 'tigress' && c.playedAs === 'pirate');
+
+// `plays` va en orden de juego: [{ playerId, card }]
+// Devuelve { winnerId, mode }. winnerId es null si el Kraken destruye la baza.
+const resolveCards = (plays, { lowWins = false, mermaidRule = 'casa' } = {}) => {
+    if (!plays.length) return { winnerId: null, mode: 'empty' };
+    if (plays.some(p => p.card.type === 'kraken')) return { winnerId: null, mode: 'kraken' };
+
+    const numbers = plays.filter(p => p.card.type === 'suit');
+    const hasWhale = plays.some(p => p.card.type === 'whale');
+
+    // En los empates gana quien jugó antes: por eso se compara con < y > estrictos.
+    if (lowWins) {
+        const best = numbers.reduce((a, b) => (!a || b.card.value < a.card.value ? b : a), null);
+        return { winnerId: (best || plays[0]).playerId, mode: hasWhale ? 'whale' : 'low' };
+    }
+    if (hasWhale) {
+        const best = numbers.reduce((a, b) => (!a || b.card.value > a.card.value ? b : a), null);
+        return { winnerId: (best || plays.find(p => p.card.type !== 'whale') || plays[0]).playerId, mode: 'whale' };
+    }
+
+    const kingAt = plays.findIndex(p => p.card.type === 'skullking');
+    if (kingAt !== -1) {
+        // Regla de la casa: la Sirena solo vence al Skull King si se juega después.
+        const mermaid = plays.find((p, i) => p.card.type === 'mermaid' && (mermaidRule === 'oficial' || i > kingAt));
+        return { winnerId: (mermaid || plays[kingAt]).playerId, mode: 'normal' };
+    }
+    const special = plays.find(p => isPirate(p.card)) || plays.find(p => p.card.type === 'mermaid');
+    if (special) return { winnerId: special.playerId, mode: 'normal' };
+    if (!numbers.length) return { winnerId: plays[0].playerId, mode: 'normal' };
+
+    const trumps = numbers.filter(p => p.card.suit === 'TRUMP');
+    const pool = trumps.length ? trumps : numbers.filter(p => p.card.suit === numbers[0].card.suit);
+    return { winnerId: pool.reduce((a, b) => (b.card.value > a.card.value ? b : a)).playerId, mode: 'normal' };
+};
+
+// Puntos extra que se lleva quien gana la baza (cobra solo si acierta su apuesta).
+const trickBonuses = (plays, winnerId, mode) => {
+    const list = [];
+    if (!winnerId) return list;
+    for (const { card } of plays)
+        if (card.bonus) list.push({ label: cardName(card), pts: card.bonus });
+    // Las capturas solo cuentan cuando los especiales pelean de verdad.
+    if (mode !== 'normal') return list;
+    const winning = plays.find(p => p.playerId === winnerId).card;
+    for (const { card } of plays) {
+        if (isPirate(winning) && card.type === 'mermaid') list.push({ label: 'Pirata captura Sirena', pts: 20 });
+        if (winning.type === 'skullking' && isPirate(card)) list.push({ label: 'Skull King captura Pirata', pts: 30 });
+        if (winning.type === 'mermaid' && card.type === 'skullking') list.push({ label: 'Sirena captura Skull King', pts: 40 });
+    }
+    return list;
+};
+
+// ── Qué cartas se pueden jugar ───────────────────────────────────────
+// Un Jolly Roger en la mesa libera a todos de seguir palo (regla de la casa).
+const suitToFollow = (hand, plays) => {
+    const numbers = plays.filter(p => p.card.type === 'suit');
+    if (!numbers.length || numbers.some(p => p.card.suit === 'TRUMP')) return null;
+    const lead = numbers[0].card.suit;
+    return hand.some(c => c.type === 'suit' && c.suit === lead) ? lead : null;
+};
+
+const canPlay = (card, hand, plays) => {
+    if (card.type !== 'suit') return true;
+    const lead = suitToFollow(hand, plays);
+    return !lead || card.suit === lead || card.suit === 'TRUMP';
+};
+
+// ── Puntuación de una ronda ──────────────────────────────────────────
+const scoreRound = (players, round, alliances) => players.map(p => {
+    const hit = p.bid === p.tricksWon;
+    const base = p.bid === 0
+        ? (hit ? round * 10 : round * -10)
+        : (hit ? p.bid * 20 : Math.abs(p.bid - p.tricksWon) * -10);
+    const bonus = hit ? p.bonusPoints : 0;
+    const elias = p.eliasBet ? (hit ? p.eliasBet : -p.eliasBet) : 0;
+    let alliance = 0;
+    for (const a of alliances) {
+        const otherId = a.p1 === p.uid ? a.p2 : a.p2 === p.uid ? a.p1 : null;
+        const other = otherId && players.find(x => x.uid === otherId);
+        if (hit && other && other.bid === other.tricksWon) alliance += 20;
+    }
+    return { uid: p.uid, bid: p.bid, won: p.tricksWon, base, bonus, elias, alliance, total: base + bonus + elias + alliance };
+});
+
+// ── Estado ───────────────────────────────────────────────────────────
+const newPlayer = (uid, name, bot = null) => ({
+    uid, name, bot, away: false, score: 0, hand: [], bid: null, tricksWon: 0, bonusPoints: 0, eliasBet: null,
+});
+
+const createGame = ({ roomId, uid, name, options = {} }) => ({
+    version: STATE_VERSION,
+    roomId,
+    hostId: uid,
+    phase: 'LOBBY',      // LOBBY · BIDDING · PLAYING · TRICK_RESOLVING · PIRATE_ACTION · ROUND_END · GAME_END · CLOSED
+    tick: 0,             // cambia con cada jugada; sirve para descartar acciones que llegan tarde
+    round: 0,
+    handSize: 0,
+    turnIndex: 0,
+    players: [newPlayer(uid, cleanName(name))],
+    trickCards: [],
+    lowWins: false,
+    result: null,        // resultado de la baza mientras se enseña
+    lastTrick: null,
+    played: [],          // cartas ya jugadas en la ronda
+    alliances: [],
+    pending: null,       // poder de pirata por decidir
+    starterId: null,     // quién abre la siguiente ronda
+    history: [],
+    event: null,
+    emote: null,
+    options: { ...DEFAULT_OPTIONS, ...options },
+});
+
+const cleanName = name => {
+    const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!clean) throw new GameError('Escribe tu nombre de pirata.');
+    return clean;
+};
+
+const uniqueName = (name, players) => {
+    let candidate = name;
+    for (let n = 2; players.some(p => p.name.toLowerCase() === candidate.toLowerCase()); n++) candidate = `${name.slice(0, 13)} ${n}`;
+    return candidate;
+};
+
+const BOT_NAMES = ['Barbanegra', 'Anne Bonny', 'Calicó Jack', 'Mary Read', 'El Olonés', 'Drake', 'Grace', 'Morgan', 'Barbarroja', 'Ching Shih'];
+
+const current = state => state.players[state.turnIndex];
+const inGame = state => !['LOBBY', 'CLOSED'].includes(state.phase);
+
+// Jugadores de los que depende que la partida avance.
+const waitingFor = state => {
+    if (state.phase === 'BIDDING') return state.players.filter(p => p.bid === null);
+    if (state.phase === 'PLAYING') return [current(state)];
+    if (state.phase === 'PIRATE_ACTION') return state.players.filter(p => p.uid === state.pending.winnerId);
+    return [];
+};
+
+const deal = (s, round, rng) => {
+    s.round = round;
+    s.handSize = cardsForRound(round, s.players.length);
+    const deck = shuffle(buildDeck(), rng);
+    for (const p of s.players)
+        Object.assign(p, { hand: deck.splice(0, s.handSize), bid: null, tricksWon: 0, bonusPoints: 0, eliasBet: null });
+    const starter = s.players.findIndex(p => p.uid === s.starterId);
+    Object.assign(s, {
+        phase: 'BIDDING', trickCards: [], lowWins: false, result: null, lastTrick: null, played: [],
+        alliances: [], pending: null,
+        turnIndex: starter !== -1 ? starter : Math.floor(rng() * s.players.length),
+    });
+};
+
+const announce = (s, kind, text) => { s.event = { id: s.tick + 1, kind, text }; };
+
+const finishTrick = (s, { lowWins = false, starterId = null } = {}) => {
+    const { winnerId, leaderId } = s.result;
+    s.lastTrick = { cards: s.trickCards, winnerId, bonuses: s.result.bonuses };
+    for (const play of s.trickCards) {
+        s.played.push(play.card.id);
+        if (play.card.type === 'coins' && winnerId && play.playerId !== winnerId) s.alliances.push({ p1: play.playerId, p2: winnerId });
+    }
+    const next = starterId || leaderId;
+    Object.assign(s, { trickCards: [], result: null, pending: null, lowWins });
+
+    if (s.players.some(p => p.hand.length)) {
+        s.phase = 'PLAYING';
+        s.turnIndex = Math.max(0, s.players.findIndex(p => p.uid === next));
+        return;
+    }
+    const rows = scoreRound(s.players, s.round, s.alliances);
+    s.players.forEach((p, i) => { p.score += rows[i].total; });
+    s.history.push({ round: s.round, rows: rows.map((r, i) => ({ ...r, score: s.players[i].score })) });
+    s.starterId = next;
+    s.lowWins = false;
+    s.phase = s.round >= s.options.rounds ? 'GAME_END' : 'ROUND_END';
+};
+
+// La máquina ocupa el puesto de quien se va o deja pasar su tiempo.
+// Si era el capitán, la capitanía pasa al siguiente jugador presente.
+const seatAway = (s, uid, reason) => {
+    const p = s.players.find(x => x.uid === uid);
+    p.away = true;
+    const present = s.players.filter(x => !x.bot && !x.away);
+    if (s.hostId === uid && present.length) s.hostId = present[0].uid;
+    announce(s, 'info', `${p.name} ${reason}. La máquina juega por ese puesto.`);
+};
+
+const need = (ok, message, silent) => { if (!ok) throw new GameError(message, silent); };
+
+const HANDLERS = {
+    JOIN(s, a) {
+        const existing = s.players.find(p => p.uid === a.uid);
+        if (existing) { existing.away = false; return; }
+        need(s.phase !== 'CLOSED', 'Esa sala ya está cerrada.');
+        need(s.phase === 'LOBBY', 'La partida ya ha empezado.');
+        need(s.players.length < MAX_PLAYERS, `La sala está llena (máximo ${MAX_PLAYERS}).`);
+        s.players.push(newPlayer(a.uid, uniqueName(cleanName(a.name), s.players)));
+    },
+
+    // Si alguien se va con la partida en marcha, la máquina juega por él
+    // y puede recuperar su sitio volviendo a entrar con el código.
+    LEAVE(s, a) {
+        const p = s.players.find(x => x.uid === a.uid);
+        need(p, 'No estás en esta sala.', true);
+        if (s.phase !== 'LOBBY') { seatAway(s, a.uid, 'deja la mesa'); return; }
+        s.players = s.players.filter(x => x !== p);
+        const humans = s.players.filter(x => !x.bot);
+        if (!humans.length) s.phase = 'CLOSED';
+        else if (s.hostId === a.uid) s.hostId = humans[0].uid;
+    },
+
+    ADD_BOT(s, a, rng) {
+        need(s.phase === 'LOBBY' && a.uid === s.hostId, 'Solo el capitán puede añadir rivales.');
+        need(s.players.length < MAX_PLAYERS, 'La sala está llena.');
+        const free = BOT_NAMES.filter(n => !s.players.some(p => p.name === n));
+        let n = 1;
+        while (s.players.some(p => p.uid === `bot-${n}`)) n++;
+        s.players.push(newPlayer(`bot-${n}`, free[Math.floor(rng() * free.length)], a.level || 'normal'));
+    },
+
+    REMOVE(s, a) {
+        need(s.phase === 'LOBBY' && a.uid === s.hostId && a.targetId !== a.uid, 'Solo el capitán puede quitar jugadores.');
+        s.players = s.players.filter(p => p.uid !== a.targetId);
+    },
+
+    OPTIONS(s, a) {
+        need(s.phase === 'LOBBY' && a.uid === s.hostId, 'Solo el capitán puede cambiar las opciones.');
+        Object.assign(s.options, a.options);
+    },
+
+    START(s, a, rng) {
+        need(s.phase === 'LOBBY', 'La partida ya ha empezado.', true);
+        need(a.uid === s.hostId, 'Solo el capitán puede empezar.');
+        need(s.players.length >= 2, 'Hacen falta al menos 2 jugadores.');
+        s.history = [];
+        s.starterId = null;
+        deal(s, 1, rng);
+    },
+
+    BID(s, a) {
+        need(s.phase === 'BIDDING', 'Ya no se puede apostar.', true);
+        const p = s.players.find(x => x.uid === a.uid);
+        need(p && p.bid === null, 'Ya has apostado.', true);
+        need(Number.isInteger(a.amount) && a.amount >= 0 && a.amount <= s.handSize, 'Apuesta no válida.');
+        p.bid = a.amount;
+        if (s.players.every(x => x.bid !== null)) s.phase = 'PLAYING';
+    },
+
+    PLAY(s, a) {
+        need(s.phase === 'PLAYING', 'Espera a que termine la baza.', true);
+        const p = current(s);
+        need(p.uid === a.uid, 'No es tu turno.');
+        const card = p.hand.find(c => c.id === a.cardId);
+        need(card, 'Esa carta ya no está en tu mano.', true);
+        need(canPlay(card, p.hand, s.trickCards), 'Tienes que seguir el palo.');
+        if (card.type === 'tigress') {
+            need(['pirate', 'escape'].includes(a.as), 'Elige si la Tigresa es pirata o huida.');
+            card.playedAs = a.as;
+        }
+        p.hand = p.hand.filter(c => c.id !== card.id);
+        s.trickCards.push({ playerId: p.uid, card });
+        s.turnIndex = (s.turnIndex + 1) % s.players.length;
+        if (card.type === 'kraken') announce(s, 'kraken', 'El Kraken destruye la baza: no la gana nadie');
+        if (card.type === 'whale' && !s.trickCards.some(x => x.card.type === 'kraken'))
+            announce(s, 'whale', `La Ballena anula los especiales: gana el número más ${s.lowWins ? 'bajo' : 'alto'}`);
+        if (s.trickCards.length < s.players.length) return;
+
+        const { winnerId, mode } = resolveCards(s.trickCards, { lowWins: s.lowWins, mermaidRule: s.options.mermaidRule });
+        const kraken = s.trickCards.find(x => x.card.type === 'kraken');
+        s.result = { winnerId, mode, leaderId: winnerId || kraken.playerId, bonuses: trickBonuses(s.trickCards, winnerId, mode) };
+        s.phase = 'TRICK_RESOLVING';
+    },
+
+    RESOLVE(s) {
+        need(s.phase === 'TRICK_RESOLVING', 'La baza ya está recogida.', true);
+        const { winnerId, bonuses, mode } = s.result;
+        if (winnerId) {
+            const winner = s.players.find(p => p.uid === winnerId);
+            winner.tricksWon += 1;
+            winner.bonusPoints += bonuses.reduce((sum, b) => sum + b.pts, 0);
+            const card = s.trickCards.find(p => p.playerId === winnerId).card;
+            const roundOver = s.players.every(p => !p.hand.length);
+            // En la última baza solo tienen sentido los poderes que afectan a la puntuación.
+            if (card.type === 'pirate' && mode !== 'whale' && (!roundOver || ['PEDRO', 'ELIAS'].includes(card.pirateId))) {
+                s.phase = 'PIRATE_ACTION';
+                s.pending = { pirateId: card.pirateId, winnerId };
+                return;
+            }
+        }
+        finishTrick(s);
+    },
+
+    POWER(s, a) {
+        need(s.phase === 'PIRATE_ACTION', 'Ese poder ya se ha usado.', true);
+        need(s.pending.winnerId === a.uid, 'No te toca decidir.');
+        const me = s.players.find(p => p.uid === a.uid);
+        const target = s.players.find(p => p.uid === a.targetId);
+        const next = {};
+        switch (s.pending.pirateId) {
+            case 'PEDRO': {
+                need([-1, 0, 1].includes(a.mod), 'Elige -1, igual o +1.');
+                const before = me.bid;
+                me.bid = Math.min(s.handSize, Math.max(0, me.bid + a.mod));
+                announce(s, 'power', me.bid === before ? `${me.name} mantiene su apuesta` : `${me.name} cambia su apuesta de ${before} a ${me.bid}`);
+                break;
+            }
+            case 'ELIAS':
+                need([0, 10, 20].includes(a.bet), 'Elige 0, 10 o 20.');
+                me.eliasBet = a.bet;
+                announce(s, 'power', `${me.name} cierra una apuesta extra con Elías`);
+                break;
+            case 'JAVI':
+                next.lowWins = true;
+                announce(s, 'power', 'Javi manda: la siguiente baza la gana el número más bajo');
+                break;
+            case 'SERGIO':
+                need(target, 'Elige quién empieza.');
+                next.starterId = target.uid;
+                announce(s, 'power', `Sergio decide: empieza ${target.name}`);
+                break;
+            case 'TORRI':
+                need(!a.targetId || (target && target !== me), 'Elige a otro jugador.');
+                if (target) {
+                    [me.hand, target.hand] = [target.hand, me.hand];
+                    announce(s, 'power', `${me.name} y ${target.name} se cambian las manos`);
+                } else announce(s, 'power', `${me.name} se queda con su mano`);
+                break;
+        }
+        finishTrick(s, next);
+    },
+
+    // Cualquier jugador puede continuar: así nadie se queda atascado si falta el capitán.
+    NEXT_ROUND(s, a, rng) {
+        need(s.phase === 'ROUND_END', 'La ronda ya ha empezado.', true);
+        need(s.players.some(p => p.uid === a.uid), 'No estás en esta partida.');
+        deal(s, s.round + 1, rng);
+    },
+
+    REMATCH(s, a) {
+        need(s.phase === 'GAME_END', 'La partida no ha terminado.', true);
+        need(s.players.some(p => p.uid === a.uid), 'No estás en esta partida.');
+        s.players = s.players.filter(p => !p.away).map(p => newPlayer(p.uid, p.name, p.bot));
+        Object.assign(s, {
+            phase: 'LOBBY', round: 0, handSize: 0, turnIndex: 0, trickCards: [], lowWins: false, result: null,
+            lastTrick: null, played: [], alliances: [], pending: null, starterId: null, history: [], event: null,
+        });
+        if (!s.players.some(p => p.uid === s.hostId)) s.hostId = a.uid;
+    },
+
+    EMOTE(s, a) {
+        need(EMOTES[a.index] && s.players.some(p => p.uid === a.uid), 'Mensaje no válido.');
+        s.emote = { id: (s.emote ? s.emote.id : 0) + 1, uid: a.uid, index: a.index };
+    },
+};
+
+const applyAction = (state, action, rng = Math.random) => {
+    need(state.version === STATE_VERSION, 'Esa sala es de una versión anterior del juego. Crea una nueva.');
+    need(action.tick === undefined || action.tick === state.tick, 'La jugada ya había avanzado.', true);
+    need(HANDLERS[action.type], 'Acción desconocida.');
+    const next = clone(state);
+    HANDLERS[action.type](next, action, rng);
+    // Los mensajes no hacen avanzar la partida: no deben reiniciar los relojes.
+    if (action.type !== 'EMOTE') next.tick += 1;
+    return next;
+};
+
+// =====================================================================
+// RIVALES CONTROLADOS POR LA MÁQUINA
+// No hacen trampas: solo usan su mano, la mesa y las cartas ya jugadas.
+// Para lo que no ven, reparten cartas al azar muchas veces y cuentan
+// cuántas veces ganarían la baza.
+// =====================================================================
+
+// samples: repartos imaginados por carta. rollouts: rondas completas simuladas
+// hasta el final (solo el nivel difícil, que piensa en puntos y no en bazas sueltas).
+const LEVELS = {
+    facil:   { label: 'Grumete',  samples: 4,  noise: 1.6,  bidNoise: 1.5, rollouts: 0 },
+    normal:  { label: 'Corsario', samples: 24, noise: 0.05, bidNoise: 0.4, rollouts: 0 },
+    dificil: { label: 'Capitán',  samples: 0,  noise: 0,    bidNoise: 0,   rollouts: 60 },
+};
+// Probabilidad aproximada de que una carta gane una baza cualquiera.
+// Cada número es la probabilidad de aguantar frente a UN rival, medida en
+// miles de bazas simuladas; con más rivales se multiplica por sí misma.
+const strength = (card, playerCount) => {
+    let q;
+    switch (card.type) {
+        case 'skullking': q = 0.97; break;
+        case 'pirate':    q = 0.94; break;
+        case 'mermaid':   q = 0.86; break;
+        case 'tigress':   q = 0.78; break;
+        case 'suit':      q = card.suit === 'TRUMP' ? 0.62 + 0.27 * (card.value / 14) : 0.2 + 0.38 * (card.value / 14); break;
+        default:          return 0;
+    }
+    return q ** (playerCount - 1);
+};
+const expectedWins = (cards, playerCount) => cards.reduce((sum, c) => sum + strength(c, playerCount), 0);
+
+const unseenCards = (state, me) => {
+    const seen = new Set([...state.played, ...me.hand.map(c => c.id), ...state.trickCards.map(p => p.card.id)]);
+    return buildDeck().filter(c => !seen.has(c.id));
+};
+
+const rulesOf = state => ({ lowWins: state.lowWins, mermaidRule: state.options.mermaidRule });
+
+// Cómo respondería un rival: si necesita bazas intenta ganar, si no, perder.
+const guessReply = (state, player, hand, plays, rng) => {
+    const legal = shuffle(hand.filter(c => canPlay(c, hand, plays)), rng);
+    const wants = player.bid === null || player.bid > player.tricksWon;
+    for (const card of legal) {
+        const play = { playerId: player.uid, card: card.type === 'tigress' ? { ...card, playedAs: wants ? 'pirate' : 'escape' } : card };
+        if ((resolveCards([...plays, play], rulesOf(state)).winnerId === player.uid) === wants) return play;
+    }
+    const card = legal[0];
+    return { playerId: player.uid, card: card.type === 'tigress' ? { ...card, playedAs: 'escape' } : card };
+};
+
+// Simula el resto de la baza y devuelve la probabilidad de ganarla y los puntos extra medios.
+const simulate = (state, me, card, samples, rng) => {
+    const n = state.players.length;
+    const after = [];
+    for (let i = state.trickCards.length + 1; i < n; i++) after.push(state.players[(state.turnIndex + i - state.trickCards.length) % n]);
+    const mine = [...state.trickCards, { playerId: me.uid, card }];
+    const runs = after.length ? samples : 1;
+    const unseen = after.length ? unseenCards(state, me) : [];
+    let wins = 0, points = 0;
+    for (let r = 0; r < runs; r++) {
+        const deck = after.length ? shuffle(unseen, rng) : [];
+        const plays = [...mine];
+        for (const rival of after) plays.push(guessReply(state, rival, deck.splice(0, rival.hand.length), plays, rng));
+        const { winnerId, mode } = resolveCards(plays, rulesOf(state));
+        if (winnerId === me.uid) {
+            wins++;
+            points += trickBonuses(plays, winnerId, mode).reduce((s, b) => s + b.pts, 0);
+        }
+    }
+    return { p: wins / runs, bonus: points / runs };
+};
+
+// ── Simulación de rondas completas (nivel difícil) ───────────────────
+const quickCard = (player, plays, rules, playerCount) => {
+    const wants = player.bid > player.won;
+    const last = plays.length === playerCount - 1;
+    let best = null;
+    for (const raw of player.hand) {
+        if (!canPlay(raw, player.hand, plays)) continue;
+        const card = raw.type === 'tigress' ? { ...raw, playedAs: wants ? 'pirate' : 'escape' } : raw;
+        const leads = resolveCards([...plays, { playerId: player.uid, card }], rules).winnerId === player.uid;
+        const power = strength(raw, playerCount);
+        // Con ganas de ganar: la más fuerte que gana (o la justa si cierra la baza); si no gana, suelta la peor.
+        // Sin ganas: suelta la más fuerte que pierde; si gana por fuerza, la más floja.
+        const value = wants ? (leads ? 2 + (last ? -power : power) : -power) : (leads ? -power : 2 + power);
+        if (!best || value > best.value) best = { value, raw, card };
+    }
+    return best;
+};
+
+// Imagina las manos que no ve, juega la ronda entera y devuelve sus puntos.
+const rollout = (state, me, first, bid, rng) => {
+    const n = state.players.length;
+    const deck = shuffle(unseenCards(state, me), rng);
+    const seats = state.players.map(p => {
+        const hand = p.uid === me.uid ? [...me.hand] : deck.splice(0, p.hand.length);
+        const target = p.uid === me.uid ? bid : p.bid === null ? Math.round(expectedWins(hand, n)) : p.bid;
+        return { uid: p.uid, hand, bid: target, tricksWon: p.tricksWon, won: p.tricksWon, bonusPoints: p.bonusPoints, eliasBet: p.eliasBet };
+    });
+    const rules = { ...rulesOf(state) };
+    let plays = [...state.trickCards], turn = state.turnIndex, opening = first;
+    while (seats[turn].hand.length) {
+        const seat = seats[turn];
+        const { raw, card } = opening || quickCard(seat, plays, rules, n);
+        opening = null;
+        seat.hand = seat.hand.filter(c => c.id !== raw.id);
+        plays.push({ playerId: seat.uid, card });
+        turn = (turn + 1) % n;
+        if (plays.length < n) continue;
+        const { winnerId, mode } = resolveCards(plays, rules);
+        const leader = winnerId || plays.find(p => p.card.type === 'kraken').playerId;
+        turn = seats.findIndex(s => s.uid === leader);
+        if (winnerId) {
+            seats[turn].won++;
+            for (const b of trickBonuses(plays, winnerId, mode)) seats[turn].bonusPoints += b.pts;
+        }
+        plays = [];
+        rules.lowWins = false;
+    }
+    for (const seat of seats) seat.tricksWon = seat.won;
+    return scoreRound(seats, state.round, state.alliances).find(r => r.uid === me.uid).total;
+};
+
+const average = (runs, fn) => { let sum = 0; for (let i = 0; i < runs; i++) sum += fn(); return sum / runs; };
+
+const chooseBid = (state, me, level, rng) => {
+    const clamp = x => Math.max(0, Math.min(state.handSize, Math.round(x)));
+    const guess = expectedWins(me.hand, state.players.length);
+    if (!level.rollouts) return clamp(guess + (rng() - 0.5) * 2 * level.bidNoise);
+    let best = null;
+    for (const bid of new Set([clamp(guess - 1), clamp(guess), clamp(guess + 1), 0])) {
+        const value = average(level.rollouts, () => rollout(state, me, null, bid, rng));
+        if (!best || value > best.value) best = { value, bid };
+    }
+    return best.bid;
+};
+
+const chooseCard = (state, me, level, rng) => {
+    const missing = me.bid - me.tricksWon;
+    let best = null;
+    for (const card of me.hand) {
+        if (!canPlay(card, me.hand, state.trickCards)) continue;
+        const future = Math.min(me.hand.length - 1, expectedWins(me.hand.filter(c => c !== card), state.players.length));
+        const variants = card.type === 'tigress' ? [{ ...card, playedAs: 'pirate' }, { ...card, playedAs: 'escape' }] : [card];
+        for (const variant of variants) {
+            let cost;
+            if (level.rollouts) {
+                cost = -average(level.rollouts, () => rollout(state, me, { raw: card, card: variant }, me.bid, rng));
+            } else {
+                // Error esperado respecto a la apuesta según gane o pierda esta baza.
+                const { p, bonus } = simulate(state, me, variant, level.samples, rng);
+                const error = p * Math.abs(missing - 1 - future) + (1 - p) * Math.abs(missing - future);
+                cost = error - (missing > 0 ? bonus / 60 : 0) + rng() * level.noise;
+            }
+            if (!best || cost < best.cost) best = { cost, cardId: card.id, as: variant.playedAs };
+        }
+    }
+    return best;
+};
+const choosePower = (state, me, rng) => {
+    const others = state.players.filter(p => p.uid !== me.uid);
+    const any = others[Math.floor(rng() * others.length)];
+    const missing = me.bid - me.tricksWon;
+    const gap = missing - expectedWins(me.hand, state.players.length);
+    switch (state.pending.pirateId) {
+        case 'PEDRO':  return { mod: gap > 0.5 ? -1 : gap < -0.5 ? 1 : 0 };
+        case 'ELIAS':  return { bet: Math.abs(gap) < 0.35 ? 20 : Math.abs(gap) < 0.7 ? 10 : 0 };
+        case 'SERGIO': return { targetId: missing > 0 ? me.uid : any.uid };
+        case 'TORRI':  return Math.abs(gap) > 1 ? { targetId: any.uid } : {};
+        default:       return {};
+    }
+};
+
+// Decide la jugada de un puesto. También sirve para las sugerencias al jugador.
+const decide = (state, uid, levelId, rng = Math.random) => {
+    const me = state.players.find(p => p.uid === uid);
+    const level = LEVELS[levelId] || LEVELS.normal;
+    if (state.phase === 'BIDDING') return { type: 'BID', uid, amount: chooseBid(state, me, level, rng) };
+    if (state.phase === 'PIRATE_ACTION') return { type: 'POWER', uid, ...choosePower(state, me, rng) };
+    if (state.phase === 'PLAYING' && current(state).uid === uid) {
+        const { cardId, as } = chooseCard(state, me, level, rng);
+        return { type: 'PLAY', uid, cardId, as };
+    }
+    return null;
+};
+
+// Punto de entrada único: igual que applyAction, pero entiende AUTO,
+// que es "que la máquina decida por este puesto".
+const step = (state, action, rng = Math.random) => {
+    if (action.type !== 'AUTO') return applyAction(state, action, rng);
+    if (action.tick !== state.tick) return applyAction(state, action, rng); // lanza el aviso de jugada tardía
+    const player = state.players.find(p => p.uid === action.uid);
+    const move = player && decide(state, action.uid, player.bot || 'normal', rng);
+    if (!move) return state;
+    const next = applyAction(state, move, rng);
+    if (!player.bot && !player.away) seatAway(next, player.uid, 'ha agotado su tiempo');
+    return next;
+};
+
+// =====================================================================
+// ILUSTRACIONES: cartas e iconos dibujados en SVG
+// .a = color principal de la carta · .b = fondo (huecos) · .c = segundo tono
+// =====================================================================
+
+const skull = html`
+    <path class="a" d="M32 9C19 9 11 18 11 29c0 7 3 12 8 15v9h26v-9c5-3 8-8 8-15C53 18 45 9 32 9z"/>
+    <circle class="b" cx="23" cy="30" r="5.5"/><circle class="b" cx="41" cy="30" r="5.5"/>
+    <path class="b" d="M32 36l-3 6h6z"/><path class="lb" d="M27 47v6M32 47v6M37 47v6"/>`;
+
+const PIRATE_LOOK = {
+    PEDRO:  { hat: '#24476b', beard: '#3a2417' },
+    ELIAS:  { hat: '#8a6414', beard: '#c9c2b4' },
+    JAVI:   { hat: '#5b2a6e', beard: null },
+    SERGIO: { hat: '#1c5c47', beard: '#a4501c' },
+    TORRI:  { hat: '#1b1b1f', beard: '#1b1b1f' },
+};
+
+const pirate = id => {
+    const look = PIRATE_LOOK[id] || PIRATE_LOOK.TORRI;
+    return html`
+        <circle fill="#e8b98c" cx="32" cy="35" r="14"/>
+        ${look.beard && html`<path fill=${look.beard} d="M18 36c0 13 6 21 14 21s14-8 14-21c-3 4-6 5-9 4-3-1-7-1-10 0-3 1-6 0-9-4z"/>`}
+        <path stroke="#1a0d08" stroke-width="2.4" stroke-linecap="round" fill="none" d=${look.beard ? 'M28 45c2 2 6 2 8 0' : 'M26 43c3 4 9 4 12 0'}/>
+        <circle fill="#1a0d08" cx="26" cy="33" r="2.2"/>
+        <path fill="#1a0d08" d="M33 29h11l-2 7c-3 2-6 1-7-1z"/><path stroke="#1a0d08" stroke-width="1.6" d="M19 27l27 5"/>
+        <path fill=${look.hat} d="M7 28C9 14 20 8 32 8s23 6 25 20c-8-5-16-6-25-6S15 23 7 28z"/>
+        <path class="la" d="M7 28c8-5 16-6 25-6s17 1 25 6"/>
+        <circle class="a" cx="32" cy="15" r="3.6"/><path class="a" d="M30 17h4v3h-4z"/>`;
+};
+
+const ART = {
+    PARROT: html`
+        <path class="c" d="M29 42l9 1-3 17-7-2z"/>
+        <path class="a" d="M23 15c7-9 23-5 23 9 0 11-5 18-13 23-8-3-13-12-11-22z"/>
+        <path class="c" d="M44 25c3 10-2 18-12 22-2-10 2-18 12-22z"/>
+        <path class="d" d="M24 15c-8 0-12 6-9 13 2-3 6-5 10-4z"/>
+        <circle class="b" cx="31" cy="20" r="3"/><path class="la" d="M14 50h36"/>`,
+    MAP: html`
+        <path class="a" d="M8 17l16-6 16 6 16-6v36l-16 6-16-6-16 6z"/>
+        <path class="c" d="M24 11l16 6v36l-16-6z"/>
+        <path class="lb" stroke-dasharray="3 4" d="M14 40c5-9 12-4 16-10s6-7 11-6"/>
+        <path class="lb" stroke-width="3" d="M43 20l6 6M49 20l-6 6"/>`,
+    CHEST: html`
+        <path class="c" d="M10 31c0-11 6-17 15-17h14c9 0 15 6 15 17z"/>
+        <path class="a" d="M10 34h44v18H10z"/><path class="lb" d="M20 15v37M44 15v37"/>
+        <path class="b" d="M26 28h12v13H26z"/><circle class="d" cx="32" cy="33" r="2.6"/><path class="d" d="M31 34h2v5h-2z"/>`,
+    TRUMP: html`<path class="bone" d="M12 46l40 12M52 46L12 58"/>${skull}`,
+    escape: html`
+        <path class="la" stroke-width="3.5" d="M16 8v49"/>
+        <path class="a" d="M18 11c9-6 17 5 32-1v25c-15 6-23-5-32 1z"/><path class="lb" d="M26 17c6 0 10 4 17 3M26 25c6 0 10 4 17 3"/>`,
+    skullking: html`<g transform="translate(5 14) scale(.84)">${skull}</g><path class="d" d="M13 21L10 5l11 7L32 3l11 9 11-7-3 16c-12-4-26-4-38 0z"/>`,
+    mermaid: html`
+        <path class="a" d="M21 6h22c4 14-1 23-6 31-2 4-3 7-3 10h-4c0-3-1-6-3-10-5-8-10-17-6-31z"/>
+        <path class="lb" d="M22 15c3 3 7 3 10 0 3 3 7 3 10 0M22 23c3 3 7 3 10 0 3 3 7 3 10 0M26 31c2 2 4 2 6 0 2 2 4 2 6 0"/>
+        <path class="c" d="M32 45c-5-5-13-6-21-1 4 7 9 11 17 11l4 3 4-3c8 0 13-4 17-11-8-5-16-4-21 1z"/>`,
+    tigress: html`
+        <path class="a" d="M12 9l12 6c5-2 11-2 16 0l12-6-1 16c2 4 2 9 1 13-3 9-11 16-20 16s-17-7-20-16c-1-4-1-9 1-13z"/>
+        <path class="lb" stroke-width="3" d="M32 15v8M25 17l2 6M39 17l-2 6M12 34l7 1M52 34l-7 1M14 42l6-1M50 42l-6-1"/>
+        <path class="b" d="M19 29l9 2-4 4zM45 29l-9 2 4 4z"/><path class="b" d="M28 39h8l-4 5z"/><path class="lb" d="M32 43v3M26 48c3 1 5 0 6-2 1 2 3 3 6 2"/>`,
+    kraken: html`
+        <path class="tent" d="M20 34c-3 9-12 6-11-2M25 38c-1 12-12 16-17 11M32 39v17M39 38c1 12 12 16 17 11M44 34c3 9 12 6 11-2"/>
+        <path class="a" d="M32 6c-10 0-16 8-16 17 0 6 3 11 5 17h22c2-6 5-11 5-17 0-9-6-17-16-17z"/>
+        <circle class="b" cx="25" cy="27" r="4"/><circle class="b" cx="39" cy="27" r="4"/><circle class="d" cx="25" cy="27" r="1.6"/><circle class="d" cx="39" cy="27" r="1.6"/>`,
+    whale: html`
+        <path class="la" d="M24 17c0-7-8-8-10-4M24 17c0-7 8-8 10-4"/>
+        <path class="a" d="M6 36c0-9 8-15 19-15 12 0 17 7 21 13 3-1 4-5 2-10 4 0 6 1 7 3 2-2 4-2 6-1-1 10-6 26-24 26H20C11 52 6 45 6 36z"/>
+        <path class="c" d="M7 40c9 4 20 4 29 1-2 7-8 11-16 11C13 52 8 47 7 40z"/><circle class="b" cx="17" cy="33" r="2.4"/>`,
+    coins: html`
+        <circle class="c" cx="40" cy="38" r="17"/><circle class="lb" cx="40" cy="38" r="12" fill="none"/>
+        <circle class="b" cx="25" cy="26" r="19"/><circle class="a" cx="25" cy="26" r="17"/><circle class="lb" cx="25" cy="26" r="12" fill="none"/>
+        <path class="lb" stroke-width="3" d="M20 26l4 4 7-8"/>`,
+};
+
+const artOf = card => (card.type === 'suit' ? ART[card.suit] : card.type === 'pirate' ? pirate(card.pirateId) : ART[card.type]);
+const kindOf = card => (card.type === 'suit' ? card.suit.toLowerCase() : card.type);
+
+const CardArt = ({ card }) => html`<svg viewBox="0 0 64 64" aria-hidden="true">${artOf(card)}</svg>`;
+
+const Card = ({ card, onClick, className = '', label, disabled }) => {
+    const isNumber = card.type === 'suit';
+    const name = isNumber ? SUITS[card.suit].label : card.type === 'pirate' ? PIRATES[card.pirateId].name : cardName(card).replace(/ \(.*/, '');
+    const body = html`
+        <span class="card-corner">${isNumber && html`<b>${card.value}</b>`}<${CardArt} card=${card}/></span>
+        <span class="card-art"><${CardArt} card=${card}/></span>
+        <span class="card-name">${name}</span>
+        ${card.bonus > 0 && html`<span class="card-bonus">+${card.bonus}</span>`}
+        ${card.playedAs && html`<span class="card-as">${card.playedAs === 'pirate' ? 'Pirata' : 'Huida'}</span>`}`;
+    const cls = `card card-${kindOf(card)} ${className}`;
+    return onClick
+        ? html`<button type="button" class=${cls} onClick=${onClick} aria-label=${label || cardName(card)} aria-disabled=${disabled ? 'true' : undefined} title=${card.type === 'pirate' ? PIRATES[card.pirateId].desc : undefined}>${body}</button>`
+        : html`<div class=${cls} role="img" aria-label=${label || cardName(card)}>${body}</div>`;
+};
+
+const ICONS = {
+    exit:   'M14 4h5v16h-5M4 12h11M8 8l-4 4 4 4',
+    help:   'M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+    scores: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10',
+    sound:  'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
+    mute:   'M4 9.5v5h4l5 4v-13l-5 4zM17 9.5l5 5M22 9.5l-5 5',
+    hint:   'M9 18h6M10 21h4M8.5 15c-2-1.4-3-3.2-3-5.5a6.500 6.500 0 0 1 13 0c0 2.300-1 4.100-3 5.500z',
+    chat:   'M4 5h16v11h-9l-5 4v-4H4z',
+    close:  'M6 6l12 12M18 6L6 18',
+    check:  'M5 12.500l4.500 4.500L19 7',
+    plus:   'M12 5v14M5 12h14',
+    minus:  'M5 12h14',
+    copy:   'M9 9h11v11H9zM5 15H4V4h11v1',
+    down:   'M12 4v15M6 13l6 6 6-6',
+};
+const Icon = ({ name }) => html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d=${ICONS[name]}/></svg>`;
+
+// =====================================================================
+// SONIDO: efectos generados al vuelo, sin archivos de audio
+// =====================================================================
+let audio = null;
+let muted = false;
+
+const context = () => {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    return audio;
+};
+
+const tone = (freq, at, length, { type = 'triangle', gain = 0.12, to = freq } = {}) => {
+    const ctx = context(), t = ctx.currentTime + at;
+    const osc = ctx.createOscillator(), vol = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + length);
+    vol.gain.setValueAtTime(0.0001, t);
+    vol.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+    vol.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(vol).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+};
+
+const swish = () => {
+    const ctx = context(), length = 0.09;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+    const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), vol = ctx.createGain();
+    src.buffer = buffer;
+    filter.type = 'bandpass';
+    filter.frequency.value = 2200;
+    vol.gain.value = 0.35;
+    src.connect(filter).connect(vol).connect(ctx.destination);
+    src.start();
+};
+
+const EFFECTS = {
+    card:   swish,
+    turn:   () => { tone(660, 0, 0.18); tone(880, 0.1, 0.25); },
+    win:    () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.08, 0.22)),
+    lose:   () => tone(300, 0, 0.25, { to: 200, gain: 0.07 }),
+    beast:  () => tone(110, 0, 0.9, { type: 'sawtooth', to: 45, gain: 0.14 }),
+    power:  () => { tone(392, 0, 0.2, { type: 'square', gain: 0.04 }); tone(587, 0.12, 0.3, { type: 'square', gain: 0.04 }); },
+    finale: () => [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.4)),
+};
+
+const setMuted = value => { muted = value; };
+const play = name => {
+    if (muted) return;
+    try { EFFECTS[name](); } catch { /* sin audio en este navegador: se juega en silencio */ }
+};
+
+// =====================================================================
+// PARTIDAS ONLINE (Firebase)
+// Cada jugada es una transacción: lee la sala, aplica la regla y guarda.
+// Así dos jugadores que pulsan a la vez no se borran la jugada.
+// El SDK solo se descarga al entrar en el modo online.
+// =====================================================================
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.8.1';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+const cleanCode = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+const explain = error => {
+    if (error instanceof GameError) return error.message;
+    console.error(error);
+    const code = String(error && error.code);
+    if (code.includes('permission-denied')) return 'Firebase no deja leer o guardar la sala. Revisa las reglas de Firestore en el README.';
+    if (code.includes('auth/')) return 'No se pudo entrar en Firebase. Activa el acceso anónimo y revisa las claves (README).';
+    if (code.includes('unavailable') || code.includes('network')) return 'Sin conexión con el servidor. Comprueba tu internet y vuelve a intentarlo.';
+    return 'No se pudo completar la acción. Vuelve a intentarlo.';
+};
+
+let connection = null;
+
+const open = async config => {
+    const [{ initializeApp }, authSdk, fs] = await Promise.all([
+        import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-auth.js`), import(`${SDK}/firebase-firestore.js`),
+    ]);
+    const app = initializeApp(config);
+    const auth = authSdk.getAuth(app);
+    // Esperar a la sesión guardada: sin esto, al recargar se crearía otro usuario y se perdería el puesto.
+    await auth.authStateReady();
+    const user = auth.currentUser || (await authSdk.signInAnonymously(auth)).user;
+    const db = fs.getFirestore(app);
+    const room = code => fs.doc(db, 'skull_king_rooms', `sk_room_${code}`);
+    const pack = state => ({ ...state, updatedAt: fs.serverTimestamp() });
+
+    return {
+        uid: user.uid,
+
+        async create(name) {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                const code = newCode();
+                const game = createGame({ roomId: code, uid: user.uid, name });
+                const free = await fs.runTransaction(db, async t => {
+                    if ((await t.get(room(code))).exists()) return false;
+                    t.set(room(code), pack(game));
+                    return true;
+                });
+                if (free) return code;
+            }
+            throw new GameError('No se encontró un código libre. Vuelve a intentarlo.');
+        },
+
+        send: (code, action) => fs.runTransaction(db, async t => {
+            const snap = await t.get(room(code));
+            if (!snap.exists()) throw new GameError(`No existe la sala ${code}.`);
+            t.set(room(code), pack(step(snap.data(), action)));
+        }),
+
+        watch: (code, onState, onError) => fs.onSnapshot(room(code), snap => {
+            const state = snap.data();
+            if (!state) onError(new GameError(`No existe la sala ${code}.`));
+            else if (state.version !== STATE_VERSION) onError(new GameError('Esa sala es de una versión anterior del juego. Crea una nueva.'));
+            else onState(state);
+        }, onError),
+    };
+};
+
+const connect = config => {
+    if (!connection) connection = open(config).catch(error => { connection = null; throw error; });
+    return connection;
+};
+
+// =====================================================================
+// PANTALLAS
+// Preact + htm: componentes como los de React, sin paso de compilación.
+// =====================================================================
+
+const CONFIG = window.SK_CONFIG || {};
+const LOCAL_ID = 'yo';
+
+// El navegador puede bloquear el almacenamiento dentro de un iframe: se juega igual, sin guardar.
+const store = {
+    get(key, fallback = null) { try { const v = localStorage.getItem(`sk_${key}`); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+    set(key, value) { try { value === null ? localStorage.removeItem(`sk_${key}`) : localStorage.setItem(`sk_${key}`, JSON.stringify(value)); } catch { /* sin almacenamiento */ } },
+};
+
+const copyText = async text => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* iframe sin permiso: método clásico */ }
+    const area = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+};
+
+const inviteLink = code => {
+    try {
+        const { origin, pathname } = window.parent.location;
+        return origin.startsWith('http') ? `${origin}${pathname.replace(/~\/\+\/$/, '')}?sala=${code}` : null;
+    } catch { return null; }
+};
+
+const savedGame = () => { const g = store.get('partida'); return g && g.version === STATE_VERSION && inGame(g) ? g : null; };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const nameList = players => players.map(p => p.name).join(', ');
+const ranking = players => [...players].sort((a, b) => b.score - a.score);
+
+// ── Partida: estado, envío de jugadas y relojes ──────────────────────
+const useGame = notify => {
+    const [game, setGame] = useState(null);
+    const [session, setSession] = useState(null); // { mode: 'local' } o { mode: 'online', code, net }
+    const [busy, setBusy] = useState(false);
+    const live = useRef(null);
+    const sending = useRef(false);
+
+    const show = state => { live.current = state; setGame(state); };
+    const uid = !session ? null : session.mode === 'local' ? LOCAL_ID : session.net.uid;
+
+    const send = async action => {
+        try {
+            if (session.mode === 'local') {
+                let next = step(live.current, action);
+                // En solitario no hay sala de espera: la revancha empieza al momento.
+                if (action.type === 'REMATCH') next = step(next, { type: 'START', uid });
+                show(next);
+                store.set('partida', inGame(next) && next.phase !== 'GAME_END' ? next : null);
+                return true;
+            }
+            // Las jugadas automáticas no bloquean las del jugador, pero un doble toque no se envía dos veces.
+            const manual = action.type !== 'AUTO' && action.type !== 'RESOLVE';
+            if (manual && sending.current) return false;
+            if (manual) { sending.current = true; setBusy(true); }
+            try { await session.net.send(session.code, action); } finally { if (manual) { sending.current = false; setBusy(false); } }
+            return true;
+        } catch (error) {
+            if (!error.silent) notify(explain(error));
+            return false;
+        }
+    };
+
+    useEffect(() => {
+        if (!session || session.mode !== 'online') return undefined;
+        return session.net.watch(session.code, show, error => { notify(explain(error)); setSession(null); show(null); });
+    }, [session]);
+
+    // Quien mueve a la máquina: primero el capitán. Si no responde, lo hace el siguiente
+    // jugador un poco después, así la partida no depende de que el capitán siga conectado.
+    useEffect(() => {
+        if (!game || !session) return undefined;
+        const humans = game.players.filter(p => !p.bot && !p.away).sort((a, b) => (b.uid === game.hostId) - (a.uid === game.hostId));
+        const turn = humans.findIndex(p => p.uid === uid);
+        if (turn === -1) return undefined;
+        let action = null, delay = 0;
+        if (game.phase === 'TRICK_RESOLVING') {
+            action = { type: 'RESOLVE', tick: game.tick };
+            delay = 2600;
+        } else {
+            const waiting = waitingFor(game);
+            const auto = waiting.find(p => p.bot || p.away);
+            const limit = session.mode === 'online' ? game.options.turnSeconds : 0;
+            if (auto) { action = { type: 'AUTO', uid: auto.uid, tick: game.tick }; delay = game.phase === 'BIDDING' ? 350 : 950; }
+            else if (waiting.length && limit) { action = { type: 'AUTO', uid: waiting[0].uid, tick: game.tick }; delay = limit * 1000; }
+        }
+        if (!action) return undefined;
+        let timer = setTimeout(function fire() {
+            send(action);
+            timer = setTimeout(fire, 4000); // reintenta si falló la red
+        }, delay + turn * 2500);
+        return () => clearTimeout(timer);
+    }, [game && game.tick, session]);
+
+    return {
+        game, uid, busy, send,
+        online: Boolean(session && session.mode === 'online'),
+        startLocal({ name, rivals, level, rounds }) {
+            let state = createGame({ roomId: 'SOLO', uid: LOCAL_ID, name, options: { rounds, mermaidRule: store.get('sirena', 'casa'), turnSeconds: 0 } });
+            for (let i = 0; i < rivals; i++) state = step(state, { type: 'ADD_BOT', uid: LOCAL_ID, level });
+            state = step(state, { type: 'START', uid: LOCAL_ID });
+            store.set('partida', state);
+            show(state);
+            setSession({ mode: 'local' });
+        },
+        resumeLocal() { show(savedGame()); setSession({ mode: 'local' }); },
+        async enterOnline(name, code) {
+            setBusy(true);
+            try {
+                const net = await connect(CONFIG.firebase);
+                const room = code || await net.create(name);
+                if (code) await net.send(code, { type: 'JOIN', uid: net.uid, name });
+                store.set('sala', room);
+                show(null);
+                setSession({ mode: 'online', code: room, net });
+            } catch (error) { notify(explain(error)); } finally { setBusy(false); }
+        },
+        async leave() {
+            if (session.mode === 'online') {
+                if (!live.current || !inGame(live.current) || live.current.phase === 'GAME_END') store.set('sala', null);
+                await send({ type: 'LEAVE', uid });
+            }
+            setSession(null);
+            show(null);
+        },
+    };
+};
+
+// ── Piezas comunes ───────────────────────────────────────────────────
+const Dialog = ({ title, onClose, children, className = '' }) => {
+    const ref = useRef(null);
+    useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+    return html`
+        <dialog ref=${ref} class=${`dialog ${className}`} aria-label=${title}
+            onCancel=${e => { e.preventDefault(); if (onClose) onClose(); }}
+            onClick=${e => { if (onClose && e.target === ref.current) onClose(); }}>
+            <div class="dialog-body">
+                <div class="dialog-head"><h2>${title}</h2>${onClose && html`<button class="icon-btn" onClick=${onClose} aria-label="Cerrar"><${Icon} name="close"/></button>`}</div>
+                ${children}
+            </div>
+        </dialog>`;
+};
+
+const Choice = ({ label, value, options, onChange }) => html`
+    <div class="field" role="group" aria-label=${label}>
+        <span class="label">${label}</span>
+        <div class="choice">${options.map(([id, text]) => html`
+            <button type="button" key=${id} aria-pressed=${value === id} onClick=${() => onChange(id)}>${text}</button>`)}
+        </div>
+    </div>`;
+
+const Stepper = ({ label, value, min, max, onChange }) => html`
+    <div class="field"><span class="label">${label}</span>
+        <div class="stepper">
+            <button type="button" class="icon-btn" aria-label="Quitar uno" disabled=${value <= min} onClick=${() => onChange(value - 1)}><${Icon} name="minus"/></button>
+            <output>${value}</output>
+            <button type="button" class="icon-btn" aria-label="Añadir uno" disabled=${value >= max} onClick=${() => onChange(value + 1)}><${Icon} name="plus"/></button>
+        </div>
+    </div>`;
+
+const LEVEL_OPTIONS = Object.entries(LEVELS).map(([id, l]) => [id, l.label]);
+
+// ── Reglas ───────────────────────────────────────────────────────────
+const RULE_CARDS = [
+    [{ type: 'skullking' }, 'Skull King', 'Gana a todo, salvo a la Sirena.'],
+    [{ type: 'pirate', pirateId: 'PEDRO' }, 'Piratas', 'Ganan a las Sirenas y a todos los números. Entre piratas, gana el primero. Cada uno tiene un poder al ganar.'],
+    [{ type: 'mermaid' }, 'Sirenas', 'Ganan a los números y al Skull King. Pierden contra los piratas.'],
+    [{ type: 'tigress' }, 'Tigresa', 'Al jugarla eliges si cuenta como pirata o como huida.'],
+    [{ type: 'suit', suit: 'TRUMP', value: 14 }, 'Jolly Roger', 'Triunfo del 1 al 14. Gana a los otros palos. Cuando hay uno en la mesa, nadie tiene que seguir palo.'],
+    [{ type: 'suit', suit: 'PARROT', value: 14 }, 'Loro, Mapa y Cofre', 'Del 1 al 14. Gana el número más alto del palo que salió primero.'],
+    [{ type: 'escape' }, 'Huida', 'Pierde siempre. Si todos huyen, gana quien huyó primero.'],
+    [{ type: 'kraken' }, 'Kraken', 'Destruye la baza: no la gana nadie. Quien lo jugó empieza la siguiente.'],
+    [{ type: 'whale' }, 'Ballena', 'Anula a los especiales. Gana el número más alto, sea del palo que sea.'],
+    [{ type: 'coins' }, 'Alianza', 'Pierde la baza y te alía con quien la gana: 20 puntos para cada uno si los dos acertáis vuestra apuesta.'],
+];
+
+const Rules = ({ onClose, mermaidRule }) => {
+    const [tab, setTab] = useState('partida');
+    return html`
+        <${Dialog} title="Reglas" onClose=${onClose} className="wide">
+            <${Choice} label="Apartado" value=${tab} onChange=${setTab} options=${[['partida', 'Partida'], ['cartas', 'Cartas'], ['puntos', 'Puntos'], ['piratas', 'Piratas']]}/>
+            <div class="rules">
+            ${tab === 'partida' && html`
+                <ol>
+                    <li><b>Reparto.</b> En la ronda 1 recibes una carta, en la 2 dos cartas, y así hasta la 10. Con 8 jugadores, la última ronda es de 9 porque no hay más cartas.</li>
+                    <li><b>Apuesta.</b> Di cuántas bazas vas a ganar. Puede ser cero. Las apuestas se ven cuando todos han elegido.</li>
+                    <li><b>Baza.</b> Cada uno juega una carta. Si la primera carta con número es Loro, Mapa o Cofre, hay que seguir ese palo si lo tienes. Los especiales y el Jolly Roger se pueden jugar siempre.</li>
+                    <li><b>Siguiente.</b> Quien gana la baza empieza la siguiente. Quien abre una ronda es quien ganó la última baza de la anterior.</li>
+                </ol>
+                <p>Se trata de acertar tu apuesta exacta, ni una baza más ni una menos.</p>`}
+            ${tab === 'cartas' && html`<ul class="rule-cards">${RULE_CARDS.map(([card, name, text]) => html`
+                <li key=${name}><${Card} card=${card}/><div><h3>${name}</h3><p>${text}${name === 'Sirenas' && mermaidRule !== 'oficial' ? ' Con la regla de la casa, solo vencen al Skull King si se juegan después de él.' : ''}</p></div></li>`)}</ul>`}
+            ${tab === 'puntos' && html`
+                <table class="rule-table"><tbody>
+                    <tr><th>Aciertas una apuesta de 1 o más</th><td>20 por baza</td></tr>
+                    <tr><th>Aciertas una apuesta de cero</th><td>10 × ronda</td></tr>
+                    <tr><th>Fallas una apuesta de 1 o más</th><td>−10 por baza de diferencia</td></tr>
+                    <tr><th>Fallas una apuesta de cero</th><td>−10 × ronda</td></tr>
+                </tbody></table>
+                <h3>Puntos extra, solo si aciertas</h3>
+                <table class="rule-table"><tbody>
+                    <tr><th>Un 14 de Loro, Mapa o Cofre en tu baza</th><td>10</td></tr>
+                    <tr><th>El 14 de Jolly Roger en tu baza</th><td>20</td></tr>
+                    <tr><th>Tu pirata captura una Sirena</th><td>20</td></tr>
+                    <tr><th>Tu Skull King captura un pirata</th><td>30 cada uno</td></tr>
+                    <tr><th>Tu Sirena captura al Skull King</th><td>40</td></tr>
+                    <tr><th>Alianza cumplida</th><td>20 a cada aliado</td></tr>
+                </tbody></table>`}
+            ${tab === 'piratas' && html`
+                <p>Si ganas una baza con uno de estos piratas, usas su poder. En la última baza de la ronda solo actúan Pedro y Elías.</p>
+                <ul class="rule-cards">${Object.entries(PIRATES).map(([id, p]) => html`
+                    <li key=${id}><${Card} card=${{ type: 'pirate', pirateId: id }}/><div><h3>${p.name}</h3><p>${p.desc}</p></div></li>`)}</ul>`}
+            </div>
+        <//>`;
+};
+
+// ── Portada ──────────────────────────────────────────────────────────
+const COVER = [{ type: 'suit', suit: 'PARROT', value: 14 }, { type: 'mermaid' }, { type: 'skullking' }, { type: 'pirate', pirateId: 'TORRI' }, { type: 'suit', suit: 'TRUMP', value: 14 }];
+
+const Home = ({ api, notify, onRules }) => {
+    const invited = cleanCode(CONFIG.room);
+    const [name, setName] = useState(store.get('nombre', ''));
+    const [mode, setMode] = useState(invited ? 'online' : 'solo');
+    const [setup, setSetup] = useState(store.get('ajustes', { rivals: 3, level: 'normal', rounds: 10 }));
+    const [code, setCode] = useState(invited || store.get('sala', '') || '');
+    const saved = savedGame();
+    const stats = store.get('marcas');
+    const change = patch => { const next = { ...setup, ...patch }; setSetup(next); store.set('ajustes', next); };
+    const go = action => {
+        try { const clean = cleanName(name); store.set('nombre', clean); action(clean); }
+        catch (error) { notify(error.message); document.getElementById('nombre').focus(); }
+    };
+    return html`
+        <main class="home">
+            <section class="cover">
+                <h1>Skull King</h1>
+                <p>Juego de bazas para 2 a ${MAX_PLAYERS} piratas. Apuesta cuántas bazas vas a ganar y clávalo, solo contra la máquina o con tus amigos.</p>
+                <div class="fan" aria-hidden="true">${COVER.map((c, i) => html`<${Card} key=${i} card=${c}/>`)}</div>
+            </section>
+            <form class="panel setup" onSubmit=${e => {
+                e.preventDefault();
+                if (mode === 'solo') go(n => api.startLocal({ name: n, ...setup }));
+                else if (cleanCode(code)) go(n => api.enterOnline(n, cleanCode(code)));
+                else go(n => api.enterOnline(n));
+            }}>
+                ${saved && html`<button type="button" class="btn resume" onClick=${api.resumeLocal}>Continuar partida (ronda ${saved.round})</button>`}
+                <div class="field">
+                    <label class="label" for="nombre">Tu nombre de pirata</label>
+                    <input id="nombre" maxlength="16" autocomplete="nickname" value=${name} onInput=${e => setName(e.target.value)}/>
+                </div>
+                <${Choice} label="Modo" value=${mode} onChange=${setMode} options=${[['solo', 'Contra la máquina'], ['online', 'Con amigos']]}/>
+                ${mode === 'solo' ? html`
+                    <${Stepper} label="Rivales" value=${setup.rivals} min=${1} max=${MAX_PLAYERS - 1} onChange=${rivals => change({ rivals })}/>
+                    <${Choice} label="Nivel" value=${setup.level} onChange=${level => change({ level })} options=${LEVEL_OPTIONS}/>
+                    <${Choice} label="Duración" value=${setup.rounds} onChange=${rounds => change({ rounds })} options=${[[5, '5 rondas'], [10, '10 rondas']]}/>
+                    <button class="btn primary">Empezar partida</button>
+                    ${stats && html`<p class="note">Has ganado ${stats.won} de ${plural(stats.played, 'partida', 'partidas')}. Tu récord: ${stats.best} puntos.</p>`}`
+                : CONFIG.firebase ? html`
+                    <button type="button" class="btn primary" disabled=${api.busy} onClick=${() => go(n => api.enterOnline(n))}>${api.busy ? 'Conectando…' : 'Crear sala'}</button>
+                    <div class="field">
+                        <label class="label" for="codigo">O entra con un código</label>
+                        <div class="row"><input id="codigo" class="code" maxlength="5" autocomplete="off" placeholder="ABC23" value=${code} onInput=${e => setCode(cleanCode(e.target.value))}/>
+                        <button class="btn" disabled=${api.busy || cleanCode(code).length < 5}>Entrar</button></div>
+                    </div>`
+                : html`<p class="note">Para jugar online hay que configurar Firebase una vez. Los pasos están en el archivo README.md. Mientras tanto puedes jugar contra la máquina.</p>`}
+                <button type="button" class="btn quiet" onClick=${onRules}>Ver reglas</button>
+            </form>
+        </main>`;
+};
+
+// ── Sala de espera ───────────────────────────────────────────────────
+const Lobby = ({ api, notify, onRules }) => {
+    const { game, uid, send } = api;
+    const [level, setLevel] = useState('normal');
+    const host = game.hostId === uid;
+    const option = patch => send({ type: 'OPTIONS', uid, options: patch });
+    const o = game.options;
+    const link = inviteLink(game.roomId);
+    const copy = async text => notify(await copyText(text) ? `Copiado: ${text}` : `Cópialo a mano: ${text}`, 'good');
+    return html`
+        <main class="lobby">
+            <section class="panel">
+                <h1>Sala <b>${game.roomId}</b></h1>
+                <p>Pasa este código a tus amigos para que entren.</p>
+                <div class="row">
+                    <button class="btn" onClick=${() => copy(game.roomId)}><${Icon} name="copy"/>Copiar código</button>
+                    ${link && html`<button class="btn" onClick=${() => copy(link)}><${Icon} name="copy"/>Copiar enlace</button>`}
+                </div>
+                <h2>Tripulación (${game.players.length} de ${MAX_PLAYERS})</h2>
+                <ul class="crew">${game.players.map(p => html`
+                    <li key=${p.uid}><span>${p.name}${p.uid === uid ? ' (tú)' : ''}</span>
+                        <small>${p.uid === game.hostId ? 'Capitán de la sala' : p.bot ? `Máquina, nivel ${LEVELS[p.bot].label}` : ''}</small>
+                        ${host && p.uid !== uid && html`<button class="icon-btn" aria-label=${`Quitar a ${p.name}`} onClick=${() => send({ type: 'REMOVE', uid, targetId: p.uid })}><${Icon} name="close"/></button>`}
+                    </li>`)}</ul>
+            </section>
+            <section class="panel">
+                <h2>Opciones</h2>
+                ${host ? html`
+                    <${Choice} label="Duración" value=${o.rounds} onChange=${rounds => option({ rounds })} options=${[[5, '5 rondas'], [10, '10 rondas']]}/>
+                    <${Choice} label="Tiempo por turno" value=${o.turnSeconds} onChange=${turnSeconds => option({ turnSeconds })} options=${[[30, '30 s'], [60, '60 s'], [0, 'Sin límite']]}/>
+                    <${Choice} label="La Sirena vence al Skull King" value=${o.mermaidRule} onChange=${mermaidRule => option({ mermaidRule })} options=${[['casa', 'Si va después'], ['oficial', 'Siempre']]}/>
+                    <${Choice} label="Nivel de la máquina" value=${level} onChange=${setLevel} options=${LEVEL_OPTIONS}/>
+                    <button class="btn" disabled=${api.busy || game.players.length >= MAX_PLAYERS} onClick=${() => send({ type: 'ADD_BOT', uid, level })}><${Icon} name="plus"/>Añadir rival de la máquina</button>
+                    <button class="btn primary" disabled=${api.busy || game.players.length < 2} onClick=${() => send({ type: 'START', uid })}>${game.players.length < 2 ? 'Falta otro jugador' : 'Empezar partida'}</button>`
+                : html`<p>${o.rounds} rondas, ${o.turnSeconds ? `${o.turnSeconds} segundos por turno` : 'sin límite de tiempo'}. La Sirena vence al Skull King ${o.mermaidRule === 'casa' ? 'solo si se juega después' : 'siempre'}.</p>
+                    <p class="note" role="status">Esperando a que el capitán empiece la partida.</p>`}
+                <div class="row"><button class="btn quiet" onClick=${onRules}>Ver reglas</button><button class="btn quiet" onClick=${api.leave}>Salir de la sala</button></div>
+            </section>
+        </main>`;
+};
+
+// ── Clasificación y bitácora ─────────────────────────────────────────
+const Scores = ({ game, uid }) => html`
+    <h2>Clasificación</h2>
+    <ol class="ranking">${ranking(game.players).map(p => html`<li key=${p.uid} class=${p.uid === uid ? 'me' : ''}><span>${p.name}</span><b>${p.score}</b></li>`)}</ol>
+    ${game.lastTrick && html`
+        <h2>Última baza</h2>
+        <ul class="last-trick">${game.lastTrick.cards.map(c => html`
+            <li key=${c.playerId} class=${c.playerId === game.lastTrick.winnerId ? 'won' : ''}><span>${game.players.find(p => p.uid === c.playerId).name}</span><span>${cardName(c.card)}</span></li>`)}</ul>
+        ${!game.lastTrick.winnerId && html`<p class="note">El Kraken la destruyó.</p>`}`}
+    ${game.history.length > 0 && html`
+        <h2>Puntos por ronda</h2>
+        <div class="table-scroll"><table class="log"><thead><tr><th><span class="sr">Ronda</span></th>${game.players.map(p => html`<th key=${p.uid} title=${p.name}>${p.name.slice(0, 6)}</th>`)}</tr></thead>
+        <tbody>${game.history.map(h => html`<tr key=${h.round}><th>${h.round}</th>${h.rows.map(r => html`<td key=${r.uid} class=${r.total < 0 ? 'neg' : ''}>${r.total}</td>`)}</tr>`)}</tbody></table></div>`}`;
+
+// ── Fin de ronda y de partida ────────────────────────────────────────
+const RoundEnd = ({ api, onLeave }) => {
+    const { game, uid, send, busy } = api;
+    const final = game.phase === 'GAME_END';
+    const { rows, round } = game.history[game.history.length - 1];
+    const order = [...rows].sort((a, b) => b.score - a.score);
+    const winners = order.filter(r => r.score === order[0].score).map(r => game.players.find(p => p.uid === r.uid));
+    const mine = rows.find(r => r.uid === uid);
+    const title = !final ? `Fin de la ronda ${round}`
+        : winners.length > 1 ? `Empate: ${nameList(winners)}` : winners[0].uid === uid ? 'Has ganado la partida' : `Gana ${winners[0].name}`;
+    return html`
+        <${Dialog} title=${title} className="wide">
+            ${final && winners.some(w => w.uid === uid) && html`<div class="rain" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => html`<i key=${i} style=${`left:${(i * 37) % 100}%;animation-delay:${(i % 6) * 0.18}s`}></i>`)}</div>`}
+            <p>${mine.bid === mine.won ? `Has acertado tu apuesta de ${mine.bid}` : `Apostaste ${mine.bid} y ganaste ${plural(mine.won, 'baza', 'bazas')}`}: ${mine.total > 0 ? '+' : ''}${mine.total} puntos.</p>
+            <div class="table-scroll"><table class="results">
+                <thead><tr><th>Pirata</th><th>Apuesta</th><th>Bazas</th><th class="opt">Base</th><th class="opt">Extra</th><th>Ronda</th><th>Total</th></tr></thead>
+                <tbody>${order.map(r => html`
+                    <tr key=${r.uid} class=${r.uid === uid ? 'me' : ''}><th>${game.players.find(p => p.uid === r.uid).name}</th><td>${r.bid}</td><td>${r.won}</td>
+                    <td class="opt">${r.base}</td><td class="opt">${r.bonus + r.elias + r.alliance}</td><td class=${r.total < 0 ? 'neg' : 'pos'}>${r.total > 0 ? '+' : ''}${r.total}</td><td><b>${r.score}</b></td></tr>`)}
+                </tbody></table></div>
+            <div class="row end">
+                <button class="btn quiet" onClick=${onLeave}>Salir</button>
+                <button class="btn primary" disabled=${busy} onClick=${() => send({ type: final ? 'REMATCH' : 'NEXT_ROUND', uid })}>${final ? 'Jugar otra vez' : `Empezar ronda ${round + 1}`}</button>
+            </div>
+        <//>`;
+};
+
+// ── Mesa ─────────────────────────────────────────────────────────────
+const statusText = (game, uid, me) => {
+    const who = p => (p.uid === uid ? 'Tú' : p.name);
+    switch (game.phase) {
+        case 'BIDDING': return me.bid === null ? '¿Cuántas bazas vas a ganar?' : `Faltan por apostar: ${nameList(waitingFor(game))}`;
+        case 'PLAYING': {
+            const p = current(game);
+            if (p.uid !== uid) return `Juega ${p.name}`;
+            if (!game.trickCards.length) return 'Te toca abrir la baza';
+            const lead = suitToFollow(me.hand, game.trickCards);
+            return lead ? `Te toca: sigue ${SUITS[lead].label}, Jolly Roger o especial` : 'Te toca: puedes jugar cualquier carta';
+        }
+        case 'TRICK_RESOLVING': {
+            const { winnerId, bonuses } = game.result;
+            if (!winnerId) return 'El Kraken se queda la baza';
+            const extra = bonuses.reduce((s, b) => s + b.pts, 0);
+            const p = game.players.find(x => x.uid === winnerId);
+            return `${p.uid === uid ? 'Ganas' : `${p.name} gana`} la baza${extra ? `, con ${extra} puntos extra en juego` : ''}`;
+        }
+        case 'PIRATE_ACTION': {
+            const p = game.players.find(x => x.uid === game.pending.winnerId);
+            return p.uid === uid ? `Usa el poder de ${PIRATES[game.pending.pirateId].name}` : `${who(p)} usa el poder de ${PIRATES[game.pending.pirateId].name}`;
+        }
+        default: return '';
+    }
+};
+
+const BidPanel = ({ game, me, uid, send, busy, advice }) => (me.bid !== null
+    ? html`<div class="ask"><p class="big">Has apostado ${me.bid}</p></div>`
+    : html`<div class="ask"><div class="bids">${Array.from({ length: game.handSize + 1 }, (_, n) => html`
+        <button key=${n} class=${`bid ${advice && advice.amount === n ? 'advised' : ''}`} disabled=${busy} aria-label=${`Apostar ${n}`} onClick=${() => send({ type: 'BID', uid, amount: n })}>${n}</button>`)}</div>
+        <p>${plural(game.handSize, 'carta', 'cartas')} en esta ronda</p></div>`);
+
+const PowerPanel = ({ game, me, uid, send, busy }) => {
+    const { pirateId } = game.pending;
+    const use = extra => send({ type: 'POWER', uid, ...extra });
+    const others = game.players.filter(p => p.uid !== uid);
+    const options = {
+        PEDRO:  [[{ mod: -1 }, 'Bajar 1', me.bid <= 0], [{ mod: 0 }, `Dejar en ${me.bid}`], [{ mod: 1 }, 'Subir 1', me.bid >= game.handSize]],
+        ELIAS:  [[{ bet: 0 }, 'Nada'], [{ bet: 10 }, '10 puntos'], [{ bet: 20 }, '20 puntos']],
+        JAVI:   [[{}, 'Que gane el más bajo']],
+        SERGIO: game.players.map(p => [{ targetId: p.uid }, p.uid === uid ? 'Empiezo yo' : p.name]),
+        TORRI:  [...others.map(p => [{ targetId: p.uid }, p.name]), [{}, 'Quedarme mi mano']],
+    }[pirateId];
+    return html`
+        <div class="ask power"><${Card} card=${{ type: 'pirate', pirateId }}/>
+            <div><p>${PIRATES[pirateId].desc}</p>
+            ${pirateId === 'PEDRO' && html`<p>Llevas ${plural(me.tricksWon, 'baza', 'bazas')} y apostaste ${me.bid}.</p>`}
+            <div class="row wrap">${options.map(([extra, text, off]) => html`<button key=${text} class="btn" disabled=${busy || off} onClick=${() => use(extra)}>${text}</button>`)}</div></div>
+        </div>`;
+};
+
+const Trick = ({ game, uid }) => {
+    const n = game.players.length;
+    const first = game.trickCards.length ? game.players.findIndex(p => p.uid === game.trickCards[0].playerId) : game.turnIndex;
+    const seats = Array.from({ length: n }, (_, i) => game.players[(first + i) % n]);
+    const settled = game.phase === 'TRICK_RESOLVING';
+    const leading = settled ? game.result.winnerId : resolveCards(game.trickCards, { lowWins: game.lowWins, mermaidRule: game.options.mermaidRule }).winnerId;
+    const sunk = game.trickCards.some(p => p.card.type === 'kraken');
+    return html`
+        <ol class=${`trick n${n}`} aria-label="Cartas en la mesa">${seats.map(p => {
+            const move = game.trickCards.find(c => c.playerId === p.uid);
+            const state = move ? (sunk ? 'sunk' : leading === p.uid ? (settled ? 'winner' : 'leading') : settled ? 'lost' : '') : current(game).uid === p.uid ? 'next' : 'empty';
+            return html`<li key=${p.uid} class=${state}>
+                ${move ? html`<${Card} card=${move.card} className="dealt"/>` : html`<div class="slot"></div>`}
+                <span>${p.uid === uid ? 'Tú' : p.name}</span></li>`;
+        })}</ol>`;
+};
+
+const Rivals = ({ game, uid }) => {
+    const mine = game.players.findIndex(p => p.uid === uid);
+    const rivals = [...game.players.slice(mine + 1), ...game.players.slice(0, mine)];
+    const active = waitingFor(game).map(p => p.uid);
+    return html`
+        <ul class="rivals" style=${`--n:${rivals.length}`} aria-label="Rivales">${rivals.map(p => html`
+            <li key=${p.uid} class=${active.includes(p.uid) ? 'active' : ''}>
+                <span class="who">${p.name}</span>
+                <span class="tally">${game.phase === 'BIDDING' ? (p.bid === null ? 'Pensando' : 'Lista') : html`<b class=${p.tricksWon === p.bid ? 'ok' : p.tricksWon > p.bid ? 'over' : ''}>${p.tricksWon}</b> de ${p.bid}`}</span>
+                <span class="pts">${p.score}</span>
+                ${p.away && html`<span class="away">Juega la máquina</span>`}
+                <${Bubble} game=${game} uid=${p.uid}/>
+            </li>`)}</ul>`;
+};
+
+const Bubble = ({ game, uid }) => {
+    const [text, setText] = useState(null);
+    const seen = useRef(game.emote ? game.emote.id : 0);
+    const id = game.emote && game.emote.id;
+    useEffect(() => {
+        if (!id || id === seen.current) return undefined;
+        seen.current = id;
+        if (game.emote.uid !== uid) { setText(null); return undefined; }
+        setText(EMOTES[game.emote.index]);
+        const t = setTimeout(() => setText(null), 3500);
+        return () => clearTimeout(t);
+    }, [id]);
+    return text && html`<span class="bubble" role="status">${text}</span>`;
+};
+
+const EventBanner = ({ event }) => {
+    const [shown, setShown] = useState(null);
+    const seen = useRef(event ? event.id : 0); // al recargar no se repite el último aviso
+    const id = event && event.id;
+    useEffect(() => {
+        if (!id || id === seen.current) return undefined;
+        seen.current = id;
+        setShown(event);
+        const t = setTimeout(() => setShown(null), 2600);
+        return () => clearTimeout(t);
+    }, [id]);
+    return shown && html`<div class=${`event ${shown.kind}`} role="status" key=${shown.id}>
+        ${['kraken', 'whale'].includes(shown.kind) && html`<${CardArt} card=${{ type: shown.kind }}/>`}<span>${shown.text}</span></div>`;
+};
+
+const touch = window.matchMedia('(hover: none)').matches;
+
+const Hand = ({ game, uid, me, send, notify, busy, advice }) => {
+    const [picked, setPicked] = useState(null);
+    const [tigress, setTigress] = useState(null);
+    const myTurn = game.phase === 'PLAYING' && current(game).uid === uid;
+    useEffect(() => { setPicked(null); setTigress(null); }, [game.tick]);
+    const playCard = (card, as) => { setTigress(null); setPicked(null); send({ type: 'PLAY', uid, cardId: card.id, as }); };
+    const tap = card => {
+        if (busy) return;
+        if (!myTurn) { if (game.phase === 'PLAYING') notify(`Espera tu turno: juega ${current(game).name}.`); return; }
+        if (!canPlay(card, me.hand, game.trickCards)) { notify(`Tienes que seguir ${SUITS[suitToFollow(me.hand, game.trickCards)].label}, o jugar Jolly Roger o un especial.`); return; }
+        // En móvil las cartas se solapan: el primer toque la levanta y el segundo la juega.
+        if (touch && picked !== card.id) { setPicked(card.id); return; }
+        if (card.type === 'tigress') setTigress(card); else playCard(card);
+    };
+    const hand = sortHand(me.hand);
+    return html`
+        <section class="hand-area" aria-label="Tu mano">
+            <div class="my-bar">
+                <span class="who">${me.name}</span>
+                ${me.bid !== null && html`<span class="tally"><b class=${me.tricksWon === me.bid ? 'ok' : me.tricksWon > me.bid ? 'over' : ''}>${me.tricksWon}</b> de ${plural(me.bid, 'baza', 'bazas')}</span>`}
+                ${me.eliasBet > 0 && html`<span class="tag">Extra de Elías: ${me.eliasBet}</span>`}
+                ${touch && picked && html`<span class="tag">Toca otra vez para jugarla</span>`}
+                <span class="pts">${plural(me.score, 'punto', 'puntos')}</span>
+                <${Bubble} game=${game} uid=${uid}/>
+            </div>
+            ${me.away && html`<button class="btn primary back" disabled=${busy} onClick=${() => send({ type: 'JOIN', uid, name: me.name })}>La máquina juega por ti. Volver a jugar</button>`}
+            <div class="hand" style=${`--count:${hand.length}`}>${hand.map(card => {
+                const ok = canPlay(card, me.hand, game.trickCards);
+                const cls = [myTurn ? (ok ? 'playable' : 'blocked') : '', picked === card.id ? 'picked' : '', advice && advice.cardId === card.id ? 'advised' : ''].join(' ');
+                return html`<div key=${card.id} class=${`hold ${cls}`}><${Card} card=${card} disabled=${!myTurn || !ok} onClick=${() => tap(card)}
+                    label=${`${cardName(card)}${myTurn && !ok ? ', no se puede jugar ahora' : ''}`}/></div>`;
+            })}</div>
+            ${tigress && html`<${Dialog} title="¿Cómo juegas la Tigresa?" onClose=${() => setTigress(null)}>
+                <div class="row">
+                    <button class="btn primary" onClick=${() => playCard(tigress, 'pirate')}>Como pirata</button>
+                    <button class="btn" onClick=${() => playCard(tigress, 'escape')}>Como huida</button>
+                </div>
+            <//>`}
+        </section>`;
+};
+
+const useGameSounds = (game, uid) => {
+    const before = useRef(null);
+    useEffect(() => {
+        const old = before.current;
+        before.current = game;
+        if (!old || old.tick === game.tick) return;
+        const newEvent = game.event && (!old.event || old.event.id !== game.event.id);
+        if (newEvent && ['kraken', 'whale'].includes(game.event.kind)) play('beast');
+        else if (newEvent && game.event.kind === 'power') play('power');
+        else if (game.trickCards.length > old.trickCards.length) play('card');
+        if (game.phase !== old.phase) {
+            if (game.phase === 'TRICK_RESOLVING' && game.result.winnerId === uid) play('win');
+            if (game.phase === 'GAME_END') play('finale');
+            if (game.phase === 'ROUND_END') { const r = game.history[game.history.length - 1].rows.find(x => x.uid === uid); play(r.total > 0 ? 'win' : 'lose'); }
+        }
+        const mine = g => g.phase === 'PLAYING' && current(g).uid === uid;
+        if (mine(game) && !mine(old)) play('turn');
+    }, [game]);
+};
+
+const Table = ({ api, notify, muted, toggleSound, onRules }) => {
+    const { game, uid, send, busy, online } = api;
+    const me = game.players.find(p => p.uid === uid);
+    const [drawer, setDrawer] = useState(false);
+    const [chat, setChat] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const [advice, setAdvice] = useState(null);
+    useGameSounds(game, uid);
+    useEffect(() => setAdvice(null), [game.tick]);
+
+    const myMove = waitingFor(game).some(p => p.uid === uid);
+    const canAdvise = myMove && game.phase !== 'PIRATE_ACTION';
+    const ended = game.phase === 'ROUND_END' || game.phase === 'GAME_END';
+    const limit = online && waitingFor(game).length && !waitingFor(game)[0].bot ? game.options.turnSeconds : 0;
+    const advise = () => {
+        const move = decide(game, uid, 'dificil');
+        setAdvice(move);
+        if (move.as) notify(`Consejo: Tigresa como ${move.as === 'pirate' ? 'pirata' : 'huida'}.`, 'good');
+    };
+
+    return html`
+        <div class="game">
+            <header class="bar">
+                <span class="round">Ronda <b>${game.round}</b> de ${game.options.rounds}</span>
+                ${online && html`<button class="room" title="Copiar código" onClick=${async () => notify(await copyText(game.roomId) ? 'Código copiado.' : `Código: ${game.roomId}`, 'good')}>Sala ${game.roomId}</button>`}
+                <span class="grow"></span>
+                <button class="icon-btn text" disabled=${!canAdvise} onClick=${advise}><${Icon} name="hint"/><span>Consejo</span></button>
+                ${online && html`<div class="pop"><button class="icon-btn" aria-label="Mensajes" aria-expanded=${chat} onClick=${() => setChat(!chat)}><${Icon} name="chat"/></button>
+                    ${chat && html`<div class="menu">${EMOTES.map((t, index) => html`<button key=${t} onClick=${() => { setChat(false); send({ type: 'EMOTE', uid, index }); }}>${t}</button>`)}</div>`}</div>`}
+                <button class="icon-btn only-narrow" aria-label="Clasificación" onClick=${() => setDrawer(true)}><${Icon} name="scores"/></button>
+                <button class="icon-btn" aria-label="Reglas" onClick=${onRules}><${Icon} name="help"/></button>
+                <button class="icon-btn" aria-label=${muted ? 'Activar sonido' : 'Quitar sonido'} onClick=${toggleSound}><${Icon} name=${muted ? 'mute' : 'sound'}/></button>
+                <button class="icon-btn" aria-label="Salir" onClick=${() => setLeaving(true)}><${Icon} name="exit"/></button>
+            </header>
+
+            <main class="board">
+                <${Rivals} game=${game} uid=${uid}/>
+                <section class="felt">
+                    <p class=${`status ${myMove ? 'mine' : ''}`} role="status">${statusText(game, uid, me)}</p>
+                    ${game.lowWins && html`<p class="low"><${Icon} name="down"/>En esta baza gana el número más bajo</p>`}
+                    ${limit > 0 && html`<div class="clock" key=${game.tick} style=${`--s:${limit}s`}></div>`}
+                    ${game.phase === 'BIDDING' ? html`<${BidPanel} ...${{ game, me, uid, send, busy, advice }}/>`
+                    : game.phase === 'PIRATE_ACTION' && game.pending.winnerId === uid ? html`<${PowerPanel} ...${{ game, me, uid, send, busy }}/>`
+                    : !ended && html`<${Trick} game=${game} uid=${uid}/>`}
+                    <${EventBanner} event=${game.event}/>
+                </section>
+                <${Hand} ...${{ game, uid, me, send, notify, busy, advice }}/>
+            </main>
+            <aside class="side"><${Scores} game=${game} uid=${uid}/></aside>
+
+            ${drawer && html`<${Dialog} title="Marcador" onClose=${() => setDrawer(false)}><div class="side-content"><${Scores} game=${game} uid=${uid}/></div><//>`}
+            ${ended && !leaving && html`<${RoundEnd} key=${game.phase + game.round} api=${api} onLeave=${() => (game.phase === 'GAME_END' ? api.leave() : setLeaving(true))}/>`}
+            ${leaving && html`<${Dialog} title="¿Salir de la partida?" onClose=${() => setLeaving(false)}>
+                <p>${online ? `La máquina jugará por ti. Puedes volver a tu puesto con el código ${game.roomId}.` : 'La partida se guarda y puedes continuarla desde la portada.'}</p>
+                <div class="row"><button class="btn" onClick=${() => setLeaving(false)}>Seguir jugando</button><button class="btn primary" onClick=${api.leave}>Salir</button></div>
+            <//>`}
+        </div>`;
+};
+
+// ── Aplicación ───────────────────────────────────────────────────────
+const App = () => {
+    const [toast, setToast] = useState(null);
+    const [rules, setRules] = useState(false);
+    const [muted, setMutedState] = useState(store.get('silencio', false));
+    const timer = useRef(null);
+    const notify = (text, kind = 'warn') => {
+        clearTimeout(timer.current);
+        setToast({ text, kind });
+        timer.current = setTimeout(() => setToast(null), 3800);
+    };
+    const api = useGame(notify);
+    const { game, uid } = api;
+    useEffect(() => setMuted(muted), [muted]);
+
+    // Marcas personales: solo partidas contra la máquina.
+    useEffect(() => {
+        if (!game || api.online || game.phase !== 'GAME_END') return;
+        const old = store.get('marcas') || { played: 0, won: 0, best: 0 };
+        const mine = game.players.find(p => p.uid === uid).score;
+        store.set('marcas', { played: old.played + 1, won: old.won + (mine === ranking(game.players)[0].score ? 1 : 0), best: Math.max(old.best, mine) });
+    }, [game && game.phase]);
+
+    const seated = game && game.players.some(p => p.uid === uid);
+    const onRules = () => setRules(true);
+    const props = { api, notify, onRules };
+    return html`
+        ${!uid ? html`<${Home} ...${props}/>`
+        : !game ? html`<main class="wait" role="status"><p>Entrando en la sala…</p></main>`
+        : !seated ? html`<main class="wait"><p>El capitán te ha quitado de la sala.</p><button class="btn" onClick=${api.leave}>Volver a la portada</button></main>`
+        : game.phase === 'LOBBY' ? html`<${Lobby} ...${props}/>`
+        : html`<${Table} ...${props} muted=${muted} toggleSound=${() => { store.set('silencio', !muted); setMutedState(!muted); }}/>`}
+        ${rules && html`<${Rules} onClose=${() => setRules(false)} mermaidRule=${game ? game.options.mermaidRule : 'casa'}/>`}
+        ${toast && html`<${Toast} key=${toast.text} ...${toast}/>`}`;
+};
+
+// Se muestra como popover para quedar siempre por encima de los diálogos.
+const Toast = ({ text, kind }) => {
+    const ref = useRef(null);
+    useEffect(() => { if (ref.current.showPopover) ref.current.showPopover(); }, []);
+    return html`<div ref=${ref} popover="manual" class=${`toast ${kind}`} role="alert">${text}</div>`;
+};
+
+const root = document.getElementById('root');
+root.textContent = '';
+render(html`<${App}/>`, root);
+</script>
+</body>
+</html>
