@@ -1,11 +1,10 @@
-import re
-with open('app.py', encoding='utf-8') as f:
-    code = f.read()
+"""Genera skull_king.html: el juego en un solo archivo, para jugar contra la máquina sin Streamlit."""
 
-m = re.search(r'html_code\s*=\s*f\"\"\"(.*?)\"\"\"', code, re.DOTALL)
-h = m.group(1).replace('{{', '{').replace('}}', '}')
-h = re.sub(r'\{FIREBASE_[^\}]+\}', 'test', h)
-h = h.replace('signInAnonymously(auth).catch(e => setError("Error conectando. Revisa tu configuración de Firebase. " + e.message));', 'setUser({uid: "123"});//')
+from pathlib import Path
 
-with open('test.html', 'w', encoding='utf-8') as f:
-    f.write(h)
+from build import build_html
+
+if __name__ == "__main__":
+    target = Path(__file__).parent / "skull_king.html"
+    target.write_text(build_html(), encoding="utf-8")
+    print(f"Listo: abre {target} en el navegador")
